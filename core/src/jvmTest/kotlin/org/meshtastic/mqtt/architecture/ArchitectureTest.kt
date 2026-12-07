@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 /**
  * Architectural invariants for the `:core` module, enforced with
  * [Konsist](https://docs.konsist.lemonappdev.com). These catch design drift on the introducing PR
- * — with a readable failure — rather than waiting for an ABI dump diff (`apiCheck`) to notice a leak.
+ * — with a readable failure — rather than waiting for an ABI dump diff (`checkKotlinAbi`) to notice a leak.
  *
  * Konsist scans source files for the whole build, so every rule is scoped to `/core/src/…` to keep
  * `:core`'s contract independent of the transport modules. Mirrors AGENTS.md §Rules and the ADRs:

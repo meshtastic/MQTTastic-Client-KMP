@@ -1,5 +1,4 @@
 public final class org/meshtastic/mqtt/transport/ws/WebSocketTransport : org/meshtastic/mqtt/MqttTransport {
-	public static final field MAX_FRAME_SIZE J
 	public fun <init> ()V
 	public fun <init> (Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

@@ -1,5 +1,4 @@
 public final class org/meshtastic/mqtt/transport/tcp/TcpTransport : org/meshtastic/mqtt/MqttTransport {
-	public static final field MAX_PACKET_REMAINING_LENGTH I
 	public fun <init> ()V
 	public fun <init> (Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

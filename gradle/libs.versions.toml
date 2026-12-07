@@ -18,7 +18,6 @@ android-targetSdk = "36"
 vanniktechMavenPublish = "0.37.0"
 spotless = "8.12.0"
 detekt = "1.23.8"
-bcv = "0.18.2"
 dokka = "2.3.0"
 kover = "0.9.11"
 meshtastic-protobufs = "2.8.3"
@@ -72,6 +71,5 @@ composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "k
 vanniktech-mavenPublish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktechMavenPublish" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
-bcv = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version.ref = "bcv" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

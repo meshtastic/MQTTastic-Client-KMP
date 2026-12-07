@@ -177,7 +177,7 @@ for the full coverage table.
 ## Versioning
 
 Follows [Semantic Versioning](https://semver.org). Public API is enforced by
-[binary-compatibility-validator](https://github.com/Kotlin/binary-compatibility-validator);
+[Kotlin Gradle plugin ABI validation](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html);
 any change to the API dump fails CI.
 
 ## License

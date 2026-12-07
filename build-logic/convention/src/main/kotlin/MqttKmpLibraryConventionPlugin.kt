@@ -23,6 +23,7 @@ import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 /**
  * Shared Kotlin Multiplatform configuration for the library modules
@@ -32,6 +33,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
  * Modules that also target the browser add `wasmJs { browser() }` themselves; the TCP
  * transport, which cannot run on wasmJs, simply omits it.
  */
+@OptIn(ExperimentalAbiValidation::class)
 class MqttKmpLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) =
         with(target) {
@@ -53,8 +55,14 @@ class MqttKmpLibraryConventionPlugin : Plugin<Project> {
 
                 // Strict explicit API mode: every public/protected declaration must
                 // state its visibility and return type explicitly. Compiler-enforced
-                // companion to the Konsist allowlist (ADR-0008) and BCV apiCheck.
+                // companion to the Konsist allowlist (ADR-0008) and checkKotlinAbi.
                 explicitApi()
+
+                // Validate the full cross-platform ABI (klib/native + common), not JVM only.
+                // `updateKotlinAbi` writes the JVM and merged klib baselines under api/ and
+                // `checkKotlinAbi` verifies them. Targets the host can't build are inferred
+                // from the committed dump; regenerate the full dump on a macOS host.
+                abiValidation()
 
                 jvm()
                 iosArm64()
