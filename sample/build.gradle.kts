@@ -12,7 +12,11 @@ kotlin {
 
     android {
         namespace = "org.meshtastic.mqtt.sample.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
     }
 
@@ -47,7 +51,7 @@ kotlin {
             implementation(libs.compose.material3.navigation.suite)
             implementation(libs.compose.material3.window.size)
             implementation(compose.ui)
-            implementation("org.jetbrains.compose.ui:ui-tooling-preview:1.12.2")
+            implementation("org.jetbrains.compose.ui:ui-tooling-preview:1.13.0")
             implementation(libs.lifecycle.viewmodel)
             implementation(libs.lifecycle.viewmodel.compose)
             implementation(libs.lifecycle.runtime.compose)

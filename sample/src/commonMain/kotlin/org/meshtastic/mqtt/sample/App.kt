@@ -59,12 +59,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -81,7 +83,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TonalToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -485,7 +486,10 @@ private fun QosChipRow(
 ) {
     // Expressive: true ButtonGroup — tight connected row with shape
     // morphing on press. Delegates interaction to toggleableItem.
-    ButtonGroup(modifier = modifier) {
+    ButtonGroup(
+        overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
+        modifier = modifier,
+    ) {
         QoS.entries.forEach { q ->
             toggleableItem(
                 checked = selected == q,
@@ -554,10 +558,10 @@ private fun MessagesHeader(
             if (total > 0) Badge(total.toString(), MaterialTheme.colorScheme.primary)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TonalToggleButton(
+            FilledTonalToggleButton(
                 checked = showRaw,
                 onCheckedChange = { onToggleRaw() },
-                shapes = ToggleButtonDefaults.shapes(),
+                shapes = ToggleButtonDefaults.shapesFor(ToggleButtonDefaults.MinHeight),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             ) {
                 Text("Raw (UTF-8)", style = MaterialTheme.typography.labelLarge)

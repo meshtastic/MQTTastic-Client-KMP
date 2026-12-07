@@ -1,19 +1,19 @@
 [versions]
 agp = "9.5.3"
-# Kotlin 2.4.10 — matches the primary consumer (Meshtastic-Android is also on 2.4.10),
-# so the klib ABI 2.4.0 emitted here is readable downstream. This was previously held at
-# 2.3.x while that consumer sat on Kotlin 2.3.21; that hold no longer applies.
-kotlin = "2.4.21"
+# Meshtastic-Android, the primary consumer, is on Kotlin 2.5.0; library Kotlin must not exceed it
+# so the emitted klib ABI stays readable downstream.
+kotlin = "2.5.0"
 ktor = "3.6.2"
 coroutines = "1.11.0"
 kotlinx-io = "0.9.3"
-compose-multiplatform = "1.12.2"
+compose-multiplatform = "1.13.0"
 compose-adaptive = "1.3.0"
-compose-material3 = "1.11.0-alpha07"
+compose-material3 = "1.13.0"
 lifecycle = "2.11.0"
 androidx-activityCompose = "1.13.0"
 android-minSdk = "24"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-targetSdk = "36"
 vanniktechMavenPublish = "0.37.0"
 spotless = "8.12.0"

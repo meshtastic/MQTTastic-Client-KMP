@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "org.meshtastic.mqtt.sample"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "org.meshtastic.mqtt.sample"
