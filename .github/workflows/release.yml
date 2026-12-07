@@ -140,7 +140,7 @@ jobs:
 
       - name: Validate before publish
         run: >-
-          ./gradlew spotlessCheck detektAll jvmTest apiCheck
+          ./gradlew spotlessCheck detektAll jvmTest checkKotlinAbi
           -PVERSION_NAME=${{ steps.version.outputs.version }} --stacktrace
 
       - name: Stage signed artifacts locally
