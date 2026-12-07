@@ -1,8 +1,7 @@
 [versions]
 agp = "9.5.3"
-# Kotlin 2.4.10 — matches the primary consumer (Meshtastic-Android is also on 2.4.10),
-# so the klib ABI 2.4.0 emitted here is readable downstream. This was previously held at
-# 2.3.x while that consumer sat on Kotlin 2.3.21; that hold no longer applies.
+# Meshtastic-Android, the primary consumer, is on Kotlin 2.5.0; library Kotlin must not exceed it
+# so the emitted klib ABI stays readable downstream.
 kotlin = "2.5.0"
 ktor = "3.6.2"
 coroutines = "1.11.0"
