@@ -31,7 +31,7 @@ modules add `TcpTransport`/`TcpTransportFactory` and
 
 This is enforced two ways:
 
-- **`binary-compatibility-validator`** (`apiCheck`) fails CI when the published ABI
+- **Kotlin Gradle plugin ABI validation** (`checkKotlinAbi`) fails CI when the published ABI
   drifts from the per-module `api/` baselines — the backstop that catches a leak
   once it ships into the dump.
 - **A Konsist architecture suite** (`:core` `jvmTest`) fails on the *introducing*
@@ -44,11 +44,11 @@ This is enforced two ways:
 **Positive**
 - The bar for promoting a type to `public` is explicit and reviewable — adding to
   the allowlist is a one-line, intentional diff.
-- `apiCheck` catches drift mechanically; the Konsist suite catches it earlier with
+- `checkKotlinAbi` catches drift mechanically; the Konsist suite catches it earlier with
   a clearer error than an ABI dump diff.
 
 **Negative**
 - Contributors must mark new declarations `internal` or consciously allowlist them;
   the architecture test will fail otherwise. This is the intended friction.
 - The allowlist lives in the test source and must be kept in step with the genuine
-  public set (the `apiCheck` baseline is the second line of defense).
+  public set (the `checkKotlinAbi` baseline is the second line of defense).

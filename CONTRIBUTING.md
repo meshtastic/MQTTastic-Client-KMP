@@ -25,12 +25,12 @@ See the **Build & Test Commands** section in [AGENTS.md](AGENTS.md) for the full
 **Before submitting a PR, ensure all checks pass:**
 
 ```bash
-./gradlew spotlessApply detektAll allTests apiCheck koverVerify
+./gradlew spotlessApply detektAll allTests checkKotlinAbi koverVerify
 ```
 
 ## Code Style
 
-This project uses [ktlint](https://pinterest.github.io/ktlint/) (via [Spotless](https://github.com/diffplug/spotless)) and [detekt](https://detekt.dev/) for formatting and static analysis, plus [BCV](https://github.com/Kotlin/binary-compatibility-validator) for API compatibility tracking and [Kover](https://github.com/Kotlin/kotlinx-kover) for code coverage.
+This project uses [ktlint](https://pinterest.github.io/ktlint/) (via [Spotless](https://github.com/diffplug/spotless)) and [detekt](https://detekt.dev/) for formatting and static analysis, plus the [Kotlin Gradle plugin's ABI validation](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html) for API compatibility tracking and [Kover](https://github.com/Kotlin/kotlinx-kover) for code coverage.
 
 ## Architecture & Commit Conventions
 

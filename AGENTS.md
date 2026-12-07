@@ -89,8 +89,8 @@ All protocol features are fully implemented: 15 MQTT 5.0 packet types, QoS 0/1/2
 ./gradlew detektAll                # static analysis (all Kotlin source sets)
 
 # Binary compatibility & coverage:
-./gradlew apiCheck                 # verify public API hasn't changed
-./gradlew apiDump                  # regenerate API baseline after intentional changes
+./gradlew checkKotlinAbi           # verify public API hasn't changed
+./gradlew updateKotlinAbi          # regenerate API baseline after intentional changes
 ./gradlew koverVerify              # check code coverage (≥80% enforced)
 ./gradlew koverHtmlReport          # generate HTML coverage report
 
@@ -98,7 +98,7 @@ All protocol features are fully implemented: 15 MQTT 5.0 packet types, QoS 0/1/2
 ./gradlew dokkaGeneratePublicationHtml  # generate aggregated API docs to build/dokka/html/
 
 # Full baseline verification:
-./gradlew spotlessCheck detektAll allTests apiCheck koverVerify
+./gradlew spotlessCheck detektAll allTests checkKotlinAbi koverVerify
 
 # Publish locally:
 ./gradlew publishToMavenLocal
@@ -116,7 +116,7 @@ Build system: Kotlin DSL (`build.gradle.kts`) with version catalog (`gradle/libs
 - **Zero Lint Tolerance:** A task is incomplete if `detektAll` fails or `spotlessCheck` does not pass.
 - **Spec Compliance:** Every packet encoder/decoder must match the byte-level layout in the OASIS MQTT 5.0 specification exactly. When in doubt, cite the relevant spec section number.
 - **Test Coverage:** Every new packet type, property, or protocol feature must have encode/decode round-trip tests with known byte sequences from the spec. QoS 2 flow tests must cover the full state machine including retransmission and session resumption.
-- **Internal by Default:** In `:core`, the public surface is `MqttClient`, `MqttConfig`, `MqttMessage`, `PublishProperties`, `MqttEndpoint`, `QoS`, `ConnectionState`, `ReasonCode`, `WillConfig`, `MqttLogger`, `MqttLogLevel`, `RetainHandling`, `AuthChallenge`, `MqttProtocolVersion`, the transport SPI (`MqttTransport`, `MqttTransportFactory` + its `plus` operator), the VBI framing helper (`VariableByteInt`, `VbiResult`), the convenience extensions (`messagesForTopic`, `messagesMatching`, `use`), and the `MqttClient(clientId) {}` factory. Everything else — including `MqttProperties` and the entire `MqttPacket` hierarchy — is `internal`. Transport modules add `TcpTransport`/`TcpTransportFactory` and `WebSocketTransport`/`WebSocketTransportFactory`. Enforced by the Konsist allowlist (ADR-0008) and `apiCheck`.
+- **Internal by Default:** In `:core`, the public surface is `MqttClient`, `MqttConfig`, `MqttMessage`, `PublishProperties`, `MqttEndpoint`, `QoS`, `ConnectionState`, `ReasonCode`, `WillConfig`, `MqttLogger`, `MqttLogLevel`, `RetainHandling`, `AuthChallenge`, `MqttProtocolVersion`, the transport SPI (`MqttTransport`, `MqttTransportFactory` + its `plus` operator), the VBI framing helper (`VariableByteInt`, `VbiResult`), the convenience extensions (`messagesForTopic`, `messagesMatching`, `use`), and the `MqttClient(clientId) {}` factory. Everything else — including `MqttProperties` and the entire `MqttPacket` hierarchy — is `internal`. Transport modules add `TcpTransport`/`TcpTransportFactory` and `WebSocketTransport`/`WebSocketTransportFactory`. Enforced by the Konsist allowlist (ADR-0008) and `checkKotlinAbi`.
 - **Concurrency Safety:** Use `Mutex` for send operations (one packet on the wire at a time). Use `StateFlow`/`SharedFlow` for observable state. No shared mutable state. Use `Mutex`-guarded counters for packet ID allocation.
 - **Read Before Refactoring:** When a pattern contradicts best practices, analyze whether it is a deliberate design choice before proposing a change.
 </rules>

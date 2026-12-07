@@ -23,7 +23,7 @@ vanniktech `ORG_GRADLE_PROJECT_*` properties.
 2. On a branch, run `scripts/changelog.sh cut X.Y.Z`. That moves `## [Unreleased]`
    under a dated `## [X.Y.Z]` heading and updates the compare links, touching nothing
    else. It refuses an empty Unreleased.
-3. If the public API changed, `./gradlew apiDump` and commit `api/`.
+3. If the public API changed, `./gradlew updateKotlinAbi` and commit `api/`.
 4. Commit `chore(release): X.Y.Z`, open the PR and merge it.
 5. `gh workflow run release.yml --repo meshtastic/MQTTastic-Client-KMP -f version=X.Y.Z`.
    Add `-f dry_run=true` to run every gate without tagging or publishing; a dry run may
@@ -40,7 +40,7 @@ vanniktech `ORG_GRADLE_PROJECT_*` properties.
    (`scripts/release-checks.sh green-ci`). That is where the Apple and Windows tests
    ran; this Linux runner cannot run them.
 5. It tags `vX.Y.Z` locally and confirms `git describe` resolves the commit to it.
-6. `spotlessCheck detektAll jvmTest apiCheck`, then `publishToMavenLocal` with signing.
+6. `spotlessCheck detektAll jvmTest checkKotlinAbi`, then `publishToMavenLocal` with signing.
 7. No staged POM or Gradle module depends on a `-SNAPSHOT`
    (`scripts/release-checks.sh no-snapshots`). Central rejects that only after upload.
 8. If `X.Y.Z` is already on `repo1.maven.org` the publish is skipped, so a re-run is

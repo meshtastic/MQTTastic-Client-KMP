@@ -10,7 +10,6 @@ plugins {
     alias(libs.plugins.vanniktech.mavenPublish) apply false
     alias(libs.plugins.spotless) apply false
     alias(libs.plugins.detekt) apply false
-    alias(libs.plugins.bcv) apply false
     // Applied at the root so docs and coverage can aggregate across the published modules.
     alias(libs.plugins.dokka)
     alias(libs.plugins.kover)

@@ -20,7 +20,6 @@ plugins {
     id("mqtt.publishing")
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
-    alias(libs.plugins.bcv)
     alias(libs.plugins.kover)
 }
 
@@ -48,18 +47,6 @@ kotlin {
             // public constructor signature, so consumers need it on their compile classpath.
             api(libs.ktor.network.tls)
         }
-    }
-}
-
-apiValidation {
-    // Validate the full cross-platform ABI (klib/native + common), not JVM only.
-    // With klib enabled, `apiDump` writes a merged <module>.klib.api baseline next
-    // to the JVM dump under api/, and `apiCheck` validates both. Targets a CI host
-    // can't build are skipped by BCV and trusted from the committed dump —
-    // regenerate the full dump on a macOS host via `./gradlew apiDump`.
-    @OptIn(kotlinx.validation.ExperimentalBCVApi::class)
-    klib {
-        enabled = true
     }
 }
 
