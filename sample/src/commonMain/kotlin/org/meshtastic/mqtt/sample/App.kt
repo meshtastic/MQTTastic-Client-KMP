@@ -15,9 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 @file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3Api::class,
     androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
-    androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class,
     androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
 )
 
