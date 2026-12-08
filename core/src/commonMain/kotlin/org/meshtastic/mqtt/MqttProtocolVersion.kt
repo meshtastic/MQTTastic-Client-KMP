@@ -16,9 +16,6 @@
  */
 package org.meshtastic.mqtt
 
-import org.meshtastic.mqtt.packet.PROTOCOL_LEVEL_V3_1_1
-import org.meshtastic.mqtt.packet.PROTOCOL_LEVEL_V5_0
-
 /**
  * MQTT protocol version for the client connection.
  *
@@ -44,14 +41,9 @@ public enum class MqttProtocolVersion(
     public companion object {
         /** Look up version by protocol level byte. */
         public fun fromProtocolLevel(level: Int): MqttProtocolVersion =
-            when (level) {
-                PROTOCOL_LEVEL_V3_1_1 -> V3_1_1
-
-                PROTOCOL_LEVEL_V5_0 -> V5_0
-
-                else -> throw IllegalArgumentException(
+            entries.firstOrNull { it.protocolLevel == level }
+                ?: throw IllegalArgumentException(
                     "Unsupported MQTT protocol level: $level (supported: 4 for 3.1.1, 5 for 5.0)",
                 )
-            }
     }
 }

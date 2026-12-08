@@ -135,7 +135,7 @@ segment list (`Segment.compact` "Check failed.", or an NPE in the TLS `writeReco
 writing** — `socket.close()` cancels that same channel and, under TLS, hands it to ktor's
 `cio-tls-closer` coroutine to flush close_notify.
 
-So `sendMutex` guards teardown as well as sends. `MqttConnection.shutdownTransport` is the only
+So `sendMutex` guards teardown as well as sends. `TransportWriter.shutdown` is the only
 path that closes the transport: it takes `sendMutex`, cancels and joins the read loop and keepalive
 while holding it, then writes any DISCONNECT and closes — all under one lock acquisition, in a
 `NonCancellable` block because the loops it cancels are usually its own caller. Both transports

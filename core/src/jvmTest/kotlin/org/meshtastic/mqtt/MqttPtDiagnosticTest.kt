@@ -102,16 +102,66 @@ class MqttPtDiagnosticTest {
 
     private fun skipIfNoBroker(): Boolean {
         // These tests require a live external broker and are opt-in only.
-        if (System.getenv("MQTT_INTEGRATION_TESTS") == null) {
-            println("SKIPPED: set MQTT_INTEGRATION_TESTS=1 to run diagnostic broker tests")
-            return true
-        }
-        if (!brokerAvailable()) {
-            println("SKIPPED: $brokerHost:$brokerPort not reachable (geoblocking may be active)")
-            return true
-        }
-        return false
+        val reason =
+            when {
+                System.getenv("MQTT_INTEGRATION_TESTS") == null -> "set MQTT_INTEGRATION_TESTS=1 to run diagnostic broker tests"
+                !brokerAvailable() -> "$brokerHost:$brokerPort not reachable (geoblocking may be active)"
+                else -> null
+            }
+        reason?.let { println("SKIPPED: $it") }
+        return reason != null
     }
+
+    /** Meshtastic-style subscriptions (matches Android MQTTRepositoryImpl). */
+    private fun meshtasticSubscriptions(): List<Subscription> =
+        listOf(
+            Subscription(
+                "$rootTopic$topicLevel$testChannelId/+",
+                maxQos = QoS.AT_LEAST_ONCE,
+                noLocal = true,
+            ),
+            Subscription(
+                "${rootTopic}${topicLevel}PKI/+",
+                maxQos = QoS.AT_LEAST_ONCE,
+                noLocal = true,
+            ),
+        )
+
+    private suspend fun MqttClient.awaitConnected() {
+        withTimeout(15.seconds) {
+            while (connectionState.value != ConnectionState.Connected) {
+                delay(50)
+            }
+        }
+    }
+
+    private fun printSummary(
+        successCount: Int,
+        messageCount: Int,
+        failCount: Int,
+        incomingCount: Int,
+        stateTransitions: List<String>,
+        publishResults: List<String>,
+    ) {
+        println("\n" + "═".repeat(60))
+        println("SUMMARY")
+        println("═".repeat(60))
+        println("Publishes: $successCount/$messageCount succeeded, $failCount failed")
+        println("Incoming messages: $incomingCount")
+        println("State transitions: ${stateTransitions.joinToString(" → ")}")
+        println()
+        publishResults.forEachIndexed { idx, r -> println("  publish[$idx]: $r") }
+        println()
+        stateTransitions.forEachIndexed { idx, s -> println("  state[$idx]: $s") }
+    }
+
+    private fun describe(state: ConnectionState): String =
+        when (state) {
+            ConnectionState.Connecting -> "Connecting"
+            ConnectionState.Connected -> "Connected"
+            is ConnectionState.Reconnecting -> "Reconnecting(attempt=${state.attempt}, error=${state.lastError?.message})"
+            is ConnectionState.Disconnected -> "Disconnected(reason=${state.reason?.message})"
+        }
 
     /**
      * Wraps a test body so that [MqttException.ConnectionRejected] is treated as a skip
@@ -148,20 +198,7 @@ class MqttPtDiagnosticTest {
             val clientId = "MeshtasticAndroidMqttProxy-!diag$nonce"
             val client = createClient(clientId = clientId)
 
-            // Meshtastic-style subscriptions (matches Android MQTTRepositoryImpl)
-            val subscriptions =
-                listOf(
-                    Subscription(
-                        "$rootTopic$topicLevel$testChannelId/+",
-                        maxQos = QoS.AT_LEAST_ONCE,
-                        noLocal = true,
-                    ),
-                    Subscription(
-                        "${rootTopic}${topicLevel}PKI/+",
-                        maxQos = QoS.AT_LEAST_ONCE,
-                        noLocal = true,
-                    ),
-                )
+            val subscriptions = meshtasticSubscriptions()
 
             val stateTransitions = mutableListOf<String>()
             val receivedMessages = mutableListOf<String>()
@@ -184,25 +221,7 @@ class MqttPtDiagnosticTest {
                 val stateJob =
                     launch {
                         client.connectionState.collect { state ->
-                            val desc =
-                                when (state) {
-                                    ConnectionState.Connecting -> {
-                                        "Connecting"
-                                    }
-
-                                    ConnectionState.Connected -> {
-                                        "Connected"
-                                    }
-
-                                    is ConnectionState.Reconnecting -> {
-                                        "Reconnecting(attempt=${state.attempt}, " +
-                                            "error=${state.lastError?.message})"
-                                    }
-
-                                    is ConnectionState.Disconnected -> {
-                                        "Disconnected(reason=${state.reason?.message})"
-                                    }
-                                }
+                            val desc = describe(state)
                             stateTransitions += desc
                             println("  ★ STATE: $desc")
                         }
@@ -211,11 +230,7 @@ class MqttPtDiagnosticTest {
                 // Step 1: Connect
                 println("\n═══ STEP 1: Connecting to $endpoint ═══")
                 client.connect(endpoint)
-                withTimeout(15.seconds) {
-                    while (client.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                client.awaitConnected()
                 println("  ✓ Connected")
 
                 // Step 2: Subscribe (like Android does immediately after connect)
@@ -270,16 +285,7 @@ class MqttPtDiagnosticTest {
                 delay(5000)
 
                 // Summary
-                println("\n" + "═".repeat(60))
-                println("SUMMARY")
-                println("═".repeat(60))
-                println("Publishes: $successCount/$messageCount succeeded, $failCount failed")
-                println("Incoming messages: ${receivedMessages.size}")
-                println("State transitions: ${stateTransitions.joinToString(" → ")}")
-                println()
-                publishResults.forEachIndexed { idx, r -> println("  publish[$idx]: $r") }
-                println()
-                stateTransitions.forEachIndexed { idx, s -> println("  state[$idx]: $s") }
+                printSummary(successCount, messageCount, failCount, receivedMessages.size, stateTransitions, publishResults)
 
                 // Assert all publishes succeeded
                 assertEquals(
@@ -347,26 +353,10 @@ class MqttPtDiagnosticTest {
 
                 println("Connecting...")
                 client.connect(endpoint)
-                withTimeout(15.seconds) {
-                    while (client.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                client.awaitConnected()
 
                 // Subscribe to real mesh topics with wildcards
-                val subs =
-                    listOf(
-                        Subscription(
-                            "$rootTopic$topicLevel$testChannelId/+",
-                            maxQos = QoS.AT_LEAST_ONCE,
-                            noLocal = true,
-                        ),
-                        Subscription(
-                            "${rootTopic}${topicLevel}PKI/+",
-                            maxQos = QoS.AT_LEAST_ONCE,
-                            noLocal = true,
-                        ),
-                    )
+                val subs = meshtasticSubscriptions()
                 println("Subscribing to ${subs.map { it.topicFilter }}")
                 client.subscribe(subs)
 

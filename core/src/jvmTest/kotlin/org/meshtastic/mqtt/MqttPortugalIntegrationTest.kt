@@ -82,15 +82,14 @@ class MqttPortugalIntegrationTest {
         }
 
     private fun skipIfNoBroker(): Boolean {
-        if (System.getenv("MQTT_INTEGRATION_TESTS") == null) {
-            println("SKIPPED: set MQTT_INTEGRATION_TESTS=1 to run integration broker tests")
-            return true
-        }
-        if (!brokerAvailable()) {
-            println("SKIPPED: $brokerHost:$brokerPort not reachable (geoblocking may be active)")
-            return true
-        }
-        return false
+        val reason =
+            when {
+                System.getenv("MQTT_INTEGRATION_TESTS") == null -> "set MQTT_INTEGRATION_TESTS=1 to run integration broker tests"
+                !brokerAvailable() -> "$brokerHost:$brokerPort not reachable (geoblocking may be active)"
+                else -> null
+            }
+        reason?.let { println("SKIPPED: $it") }
+        return reason != null
     }
 
     // --- Probe (one-shot connectivity check) ---

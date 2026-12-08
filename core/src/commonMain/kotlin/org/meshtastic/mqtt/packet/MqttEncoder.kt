@@ -33,33 +33,19 @@ internal fun MqttPacket.encode(version: MqttProtocolVersion = MqttProtocolVersio
     val (flags, variableHeaderAndPayload) =
         when (this) {
             is Connect -> encodeConnect(version)
-
             is ConnAck -> encodeConnAck(version)
-
             is Publish -> encodePublish(version)
-
             is PubAck -> encodePubAckLike(PacketType.PUBACK, packetIdentifier, reasonCode, properties, version)
-
             is PubRec -> encodePubAckLike(PacketType.PUBREC, packetIdentifier, reasonCode, properties, version)
-
             is PubRel -> encodePubAckLike(PacketType.PUBREL, packetIdentifier, reasonCode, properties, version)
-
             is PubComp -> encodePubAckLike(PacketType.PUBCOMP, packetIdentifier, reasonCode, properties, version)
-
             is Subscribe -> encodeSubscribe(version)
-
             is SubAck -> encodeSubAck(version)
-
             is Unsubscribe -> encodeUnsubscribe(version)
-
             is UnsubAck -> encodeUnsubAck(version)
-
             PingReq -> encodePing(PacketType.PINGREQ)
-
             PingResp -> encodePing(PacketType.PINGRESP)
-
             is Disconnect -> encodeDisconnect(version)
-
             is Auth -> encodeAuth(version)
         }
 

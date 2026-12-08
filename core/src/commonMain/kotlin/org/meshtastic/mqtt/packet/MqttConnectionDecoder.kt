@@ -25,6 +25,17 @@ import org.meshtastic.mqtt.ReasonCode
 private const val CONNACK_V5_MIN_SIZE = 3
 private const val CONNACK_V311_SIZE = 2
 
+/** MQTT 3.1.1 CONNACK return codes 0..5 in wire order (3.1.1 §3.2.2.3), as the 5.0 reason codes they correspond to. */
+internal val V311_CONNACK_RETURN_CODES: List<ReasonCode> =
+    listOf(
+        ReasonCode.SUCCESS,
+        ReasonCode.UNSUPPORTED_PROTOCOL_VERSION,
+        ReasonCode.CLIENT_IDENTIFIER_NOT_VALID,
+        ReasonCode.SERVER_UNAVAILABLE,
+        ReasonCode.BAD_USER_NAME_OR_PASSWORD,
+        ReasonCode.NOT_AUTHORIZED,
+    )
+
 // --- §3.1 CONNECT ---
 
 internal fun decodeConnect(
@@ -155,12 +166,4 @@ internal fun decodeAuth(body: ByteArray): Auth =
  * so this is NOT a simple `ReasonCode.fromValue()` lookup.
  */
 internal fun reasonCodeFromConnAckReturnCode(returnCode: Int): ReasonCode =
-    when (returnCode) {
-        0 -> ReasonCode.SUCCESS
-        1 -> ReasonCode.UNSUPPORTED_PROTOCOL_VERSION
-        2 -> ReasonCode.CLIENT_IDENTIFIER_NOT_VALID
-        V311_CONNACK_SERVER_UNAVAILABLE -> ReasonCode.SERVER_UNAVAILABLE
-        V311_CONNACK_BAD_CREDENTIALS -> ReasonCode.BAD_USER_NAME_OR_PASSWORD
-        V311_CONNACK_NOT_AUTHORIZED -> ReasonCode.NOT_AUTHORIZED
-        else -> ReasonCode.UNSPECIFIED_ERROR
-    }
+    V311_CONNACK_RETURN_CODES.getOrElse(returnCode) { ReasonCode.UNSPECIFIED_ERROR }

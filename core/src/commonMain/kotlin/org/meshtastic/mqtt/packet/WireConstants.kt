@@ -38,7 +38,6 @@ internal const val VBI_MAX_BYTES: Int = 4
 internal const val VBI_DATA_MASK: Int = 0x7F
 internal const val VBI_CONTINUATION_BIT: Int = 0x80
 internal const val VBI_DATA_BITS: Int = 7
-internal const val VBI_MULTIPLIER_STEP: Int = 128
 
 /** Success is below 0x80 and every failure reason code is at or above it (§2.4). */
 internal const val REASON_CODE_FAILURE_THRESHOLD: Int = 0x80
@@ -70,17 +69,8 @@ internal const val SUB_RETAIN_HANDLING_MASK: Int = 0x03
 internal const val SUB_V5_RESERVED_MASK: Int = 0xC0
 internal const val SUB_V311_RESERVED_MASK: Int = 0xFC
 
-// Protocol levels in the CONNECT variable header (§3.1.2.2).
-internal const val PROTOCOL_LEVEL_V3_1_1: Int = 4
-internal const val PROTOCOL_LEVEL_V5_0: Int = 5
-
-// MQTT 3.1.1 CONNACK return codes (3.1.1 §3.2.2.3).
-internal const val V311_CONNACK_SERVER_UNAVAILABLE: Int = 3
-internal const val V311_CONNACK_BAD_CREDENTIALS: Int = 4
-internal const val V311_CONNACK_NOT_AUTHORIZED: Int = 5
+/** MQTT 3.1.1 SUBACK return code for a refused subscription (3.1.1 §3.9.3). */
 internal const val V311_SUBACK_FAILURE: Int = 0x80
-
-internal const val HEX_RADIX: Int = 16
 internal const val CONNECT_FLAG_CLEAN_START: Int = 0x02
 
 /** Bits 7-1 of the CONNACK acknowledge flags are reserved (§3.2.2.1). */

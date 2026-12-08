@@ -170,10 +170,6 @@ private class ProbeAttempt(
  * The transport is built inside the classified path on purpose: a factory can reject the endpoint
  * synchronously (a composite factory with no delegate that supports it), and [probe] promises to
  * report failures as a [ProbeResult] rather than throw.
- *
- * `SwallowedException` is suppressed deliberately: a timeout is a normal probe outcome, not an
- * error, and is translated into [ProbeResult.Timeout], which carries the timeout budget instead
- * of the exception.
  */
 private suspend fun runProbeAttempt(
     config: MqttConfig,
@@ -206,7 +202,8 @@ private suspend fun runProbeAttempt(
                 ProbeServerInfo() // Empty info for MQTT 3.1.1
             }
         ProbeAttempt(ProbeResult.Success(serverInfo = serverInfo), closedBeforeConnAck = false)
-    } catch (e: TimeoutCancellationException) {
+    } catch (_: TimeoutCancellationException) {
+        // A timeout is a normal probe outcome: it becomes ProbeResult.Timeout, which carries the budget
         ProbeAttempt(ProbeResult.Timeout(durationMs = timeoutMs), closedBeforeConnAck = false)
     } catch (e: CancellationException) {
         // External cancellation — propagate to preserve structured concurrency.
@@ -230,90 +227,6 @@ private suspend fun runProbeAttempt(
         }
     }
 }
-
-/**
- * Map an arbitrary throwable raised during [MqttConnection.connect] to a
- * [ProbeResult] subclass, using the cause chain and class name to keep classification
- * KMP-friendly (no `java.*` / `android.*` references).
- */
-internal fun classifyProbeFailure(
-    error: Throwable,
-    fallbackTimeoutMs: Long,
-): ProbeResult {
-    if (error is MqttException.ConnectionRejected) {
-        return ProbeResult.Rejected(
-            reasonCode = error.reasonCode,
-            message = error.message ?: "Broker rejected the connection",
-            serverReference = error.serverReference,
-        )
-    }
-    if (error is MqttConnectionException && error.failure == ConnectFailure.BROKER_REFUSAL) {
-        // CONNACK refusal: report the broker's own reason code so probe consumers can surface it.
-        return ProbeResult.Rejected(
-            reasonCode = error.reasonCode,
-            message = error.message ?: "Broker rejected the connection",
-            serverReference = error.serverReference,
-        )
-    }
-    // MqttConnection wraps non-Mqtt failures as MqttConnectionException with the
-    // original Throwable attached as cause. Unwrap before classifying.
-    val rootCause = unwrapCause(error)
-    if (rootCause is TimeoutCancellationException) {
-        return ProbeResult.Timeout(durationMs = fallbackTimeoutMs)
-    }
-    val name = rootCause::class.simpleName.orEmpty()
-    val message = rootCause.message.orEmpty()
-
-    return when {
-        looksLikeDnsFailure(name, message) -> ProbeResult.DnsFailure(rootCause)
-        looksLikeTlsFailure(name, message) -> ProbeResult.TlsFailure(rootCause)
-        looksLikeTcpFailure(name, message) -> ProbeResult.TcpFailure(rootCause)
-        else -> ProbeResult.Other(rootCause)
-    }
-}
-
-private fun unwrapCause(error: Throwable): Throwable {
-    // Stop at the deepest non-null cause so we classify on the underlying platform
-    // exception rather than the MqttConnectionException wrapper.
-    var current: Throwable = error
-    while (true) {
-        val next = current.cause ?: return current
-        if (next === current) return current
-        current = next
-    }
-}
-
-private fun looksLikeDnsFailure(
-    name: String,
-    message: String,
-): Boolean =
-    "UnknownHost" in name ||
-        "Resolve" in name ||
-        "DnsResolveException" == name ||
-        "nodename nor servname" in message ||
-        "Name or service not known" in message
-
-private fun looksLikeTlsFailure(
-    name: String,
-    message: String,
-): Boolean =
-    name.startsWith("SSL") ||
-        name.startsWith("TLS") ||
-        "TlsException" in name ||
-        "X509" in name ||
-        "Certificate" in name ||
-        "handshake_failure" in message
-
-private fun looksLikeTcpFailure(
-    name: String,
-    message: String,
-): Boolean =
-    "Connect" in name ||
-        "Socket" in name ||
-        "NetworkUnreachable" in name ||
-        "Connection refused" in message ||
-        "Network is unreachable" in message ||
-        "Connection reset" in message
 
 /** Project the internal [MqttProperties] into the public [ProbeServerInfo] shape. */
 internal fun MqttProperties.toProbeServerInfo(): ProbeServerInfo =

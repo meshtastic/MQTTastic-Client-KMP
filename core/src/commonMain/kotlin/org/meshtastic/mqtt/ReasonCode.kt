@@ -16,8 +16,6 @@
  */
 package org.meshtastic.mqtt
 
-import org.meshtastic.mqtt.packet.HEX_RADIX
-
 /**
  * MQTT 5.0 reason codes per §2.4.
  *
@@ -196,6 +194,6 @@ public enum class ReasonCode(
          */
         public fun fromValue(value: Int): ReasonCode =
             byValue[value]
-                ?: throw IllegalArgumentException("Unknown reason code: 0x${value.toString(HEX_RADIX).uppercase().padStart(2, '0')}")
+                ?: throw IllegalArgumentException("Unknown reason code: 0x${value.toString(radix = 16).uppercase().padStart(2, '0')}")
     }
 }

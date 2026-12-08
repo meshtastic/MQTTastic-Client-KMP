@@ -77,7 +77,7 @@ public object VariableByteInt {
 
             val encodedByte = bytes[index].toInt() and BYTE_MASK
             value += (encodedByte and VBI_DATA_MASK) * multiplier
-            multiplier *= VBI_MULTIPLIER_STEP
+            multiplier = multiplier shl VBI_DATA_BITS
             index++
         } while (encodedByte and VBI_CONTINUATION_BIT != 0)
 

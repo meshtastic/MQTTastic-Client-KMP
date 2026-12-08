@@ -117,37 +117,50 @@ internal data class MqttProperties(
     }
 
     // ByteArray fields require manual equals/hashCode for data class correctness.
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is MqttProperties) return false
-        return payloadFormatIndicator == other.payloadFormatIndicator &&
-            messageExpiryInterval == other.messageExpiryInterval &&
-            contentType == other.contentType &&
+    override fun equals(other: Any?): Boolean =
+        this === other ||
+            (
+                other is MqttProperties &&
+                    sameText(other) &&
+                    sameBinaryAndLists(other) &&
+                    sameNumbers(other) &&
+                    sameFlags(other)
+            )
+
+    private fun sameText(other: MqttProperties): Boolean =
+        contentType == other.contentType &&
             responseTopic == other.responseTopic &&
-            correlationData.contentEqualsNullable(other.correlationData) &&
-            subscriptionIdentifier == other.subscriptionIdentifier &&
-            sessionExpiryInterval == other.sessionExpiryInterval &&
             assignedClientIdentifier == other.assignedClientIdentifier &&
-            serverKeepAlive == other.serverKeepAlive &&
             authenticationMethod == other.authenticationMethod &&
-            authenticationData.contentEqualsNullable(other.authenticationData) &&
-            requestProblemInformation == other.requestProblemInformation &&
-            willDelayInterval == other.willDelayInterval &&
-            requestResponseInformation == other.requestResponseInformation &&
             responseInformation == other.responseInformation &&
             serverReference == other.serverReference &&
-            reasonString == other.reasonString &&
+            reasonString == other.reasonString
+
+    private fun sameBinaryAndLists(other: MqttProperties): Boolean =
+        correlationData.contentEqualsNullable(other.correlationData) &&
+            authenticationData.contentEqualsNullable(other.authenticationData) &&
+            subscriptionIdentifier == other.subscriptionIdentifier &&
+            userProperties == other.userProperties
+
+    private fun sameNumbers(other: MqttProperties): Boolean =
+        messageExpiryInterval == other.messageExpiryInterval &&
+            sessionExpiryInterval == other.sessionExpiryInterval &&
+            serverKeepAlive == other.serverKeepAlive &&
+            willDelayInterval == other.willDelayInterval &&
             receiveMaximum == other.receiveMaximum &&
             topicAliasMaximum == other.topicAliasMaximum &&
             topicAlias == other.topicAlias &&
             maximumQos == other.maximumQos &&
+            maximumPacketSize == other.maximumPacketSize
+
+    private fun sameFlags(other: MqttProperties): Boolean =
+        payloadFormatIndicator == other.payloadFormatIndicator &&
+            requestProblemInformation == other.requestProblemInformation &&
+            requestResponseInformation == other.requestResponseInformation &&
             retainAvailable == other.retainAvailable &&
-            userProperties == other.userProperties &&
-            maximumPacketSize == other.maximumPacketSize &&
             wildcardSubscriptionAvailable == other.wildcardSubscriptionAvailable &&
             subscriptionIdentifiersAvailable == other.subscriptionIdentifiersAvailable &&
             sharedSubscriptionAvailable == other.sharedSubscriptionAvailable
-    }
 
     override fun hashCode(): Int {
         var result = payloadFormatIndicator.hashCode()
@@ -191,403 +204,3 @@ private fun ByteArray?.contentEqualsNullable(other: ByteArray?): Boolean =
         this == null || other == null -> false
         else -> this.contentEquals(other)
     }
-
-// --- Encode / Decode ---
-
-/** Encode all non-default properties into wire format (property length VBI + property bytes). */
-internal fun MqttProperties.encode(): ByteArray {
-    val body = encodePropertyBody()
-    val lengthVbi = VariableByteInt.encode(body.size)
-    return lengthVbi + body
-}
-
-/** Decode properties from wire bytes starting at [offset] for [length] bytes. */
-internal fun decodeProperties(
-    bytes: ByteArray,
-    offset: Int,
-    length: Int,
-): MqttProperties {
-    if (length == 0) return MqttProperties.EMPTY
-
-    var pos = offset
-    val end = offset + length
-    val seenSingletons = mutableSetOf<Int>()
-
-    var payloadFormatIndicator = false
-    var messageExpiryInterval: Long? = null
-    var contentType: String? = null
-    var responseTopic: String? = null
-    var correlationData: ByteArray? = null
-    val subscriptionIdentifier = mutableListOf<Int>()
-    var sessionExpiryInterval: Long? = null
-    var assignedClientIdentifier: String? = null
-    var serverKeepAlive: Int? = null
-    var authenticationMethod: String? = null
-    var authenticationData: ByteArray? = null
-    var requestProblemInformation: Boolean? = null
-    var willDelayInterval: Long? = null
-    var requestResponseInformation: Boolean? = null
-    var responseInformation: String? = null
-    var serverReference: String? = null
-    var reasonString: String? = null
-    var receiveMaximum: Int? = null
-    var topicAliasMaximum: Int? = null
-    var topicAlias: Int? = null
-    var maximumQos: Int? = null
-    var retainAvailable: Boolean? = null
-    val userProperties = mutableListOf<Pair<String, String>>()
-    var maximumPacketSize: Long? = null
-    var wildcardSubscriptionAvailable: Boolean? = null
-    var subscriptionIdentifiersAvailable: Boolean? = null
-    var sharedSubscriptionAvailable: Boolean? = null
-
-    while (pos < end) {
-        require(pos < bytes.size) {
-            "Property section overflows buffer: pos=$pos, end=$end, " +
-                "bodySize=${bytes.size}. Hex: ${bytes.hexDump()}"
-        }
-        val idResult = VariableByteInt.decode(bytes, pos)
-        pos += idResult.bytesConsumed
-        val propertyId = idResult.value
-
-        // Bounds-check: the property value must start within the declared section
-        require(pos <= end && pos <= bytes.size) {
-            "Property 0x${propertyId.toString(HEX_RADIX)} value overflows section: " +
-                "pos=$pos, end=$end, bodySize=${bytes.size}. Hex: ${bytes.hexDump()}"
-        }
-
-        // Multi-occurrence properties: User Property and Subscription Identifier
-        val isMultiOccurrence =
-            propertyId == PropertyId.USER_PROPERTY ||
-                propertyId == PropertyId.SUBSCRIPTION_IDENTIFIER
-
-        if (!isMultiOccurrence) {
-            require(seenSingletons.add(propertyId)) {
-                "Duplicate property ID: 0x${propertyId.toString(HEX_RADIX)}"
-            }
-        }
-
-        when (propertyId) {
-            PropertyId.PAYLOAD_FORMAT_INDICATOR -> {
-                payloadFormatIndicator = decodeBooleanByte(bytes, pos)
-                pos += 1
-            }
-
-            PropertyId.MESSAGE_EXPIRY_INTERVAL -> {
-                messageExpiryInterval = WireIntegers.decodeFourByteInt(bytes, pos)
-                pos += FOUR_BYTE_SIZE
-            }
-
-            PropertyId.CONTENT_TYPE -> {
-                val (v, consumed) = WireFormat.decodeUtf8String(bytes, pos)
-                contentType = v
-                pos += consumed
-            }
-
-            PropertyId.RESPONSE_TOPIC -> {
-                val (v, consumed) = WireFormat.decodeUtf8String(bytes, pos)
-                responseTopic = v
-                pos += consumed
-            }
-
-            PropertyId.CORRELATION_DATA -> {
-                val (v, consumed) = WireFormat.decodeBinaryData(bytes, pos)
-                correlationData = v
-                pos += consumed
-            }
-
-            PropertyId.SUBSCRIPTION_IDENTIFIER -> {
-                val vbiResult = VariableByteInt.decode(bytes, pos)
-                subscriptionIdentifier.add(vbiResult.value)
-                pos += vbiResult.bytesConsumed
-            }
-
-            PropertyId.SESSION_EXPIRY_INTERVAL -> {
-                sessionExpiryInterval = WireIntegers.decodeFourByteInt(bytes, pos)
-                pos += FOUR_BYTE_SIZE
-            }
-
-            PropertyId.ASSIGNED_CLIENT_IDENTIFIER -> {
-                val (v, consumed) = WireFormat.decodeUtf8String(bytes, pos)
-                assignedClientIdentifier = v
-                pos += consumed
-            }
-
-            PropertyId.SERVER_KEEP_ALIVE -> {
-                serverKeepAlive = WireIntegers.decodeTwoByteInt(bytes, pos)
-                pos += 2
-            }
-
-            PropertyId.AUTHENTICATION_METHOD -> {
-                val (v, consumed) = WireFormat.decodeUtf8String(bytes, pos)
-                authenticationMethod = v
-                pos += consumed
-            }
-
-            PropertyId.AUTHENTICATION_DATA -> {
-                val (v, consumed) = WireFormat.decodeBinaryData(bytes, pos)
-                authenticationData = v
-                pos += consumed
-            }
-
-            PropertyId.REQUEST_PROBLEM_INFORMATION -> {
-                requestProblemInformation = decodeBooleanByte(bytes, pos)
-                pos += 1
-            }
-
-            PropertyId.WILL_DELAY_INTERVAL -> {
-                willDelayInterval = WireIntegers.decodeFourByteInt(bytes, pos)
-                pos += FOUR_BYTE_SIZE
-            }
-
-            PropertyId.REQUEST_RESPONSE_INFORMATION -> {
-                requestResponseInformation = decodeBooleanByte(bytes, pos)
-                pos += 1
-            }
-
-            PropertyId.RESPONSE_INFORMATION -> {
-                val (v, consumed) = WireFormat.decodeUtf8String(bytes, pos)
-                responseInformation = v
-                pos += consumed
-            }
-
-            PropertyId.SERVER_REFERENCE -> {
-                val (v, consumed) = WireFormat.decodeUtf8String(bytes, pos)
-                serverReference = v
-                pos += consumed
-            }
-
-            PropertyId.REASON_STRING -> {
-                val (v, consumed) = WireFormat.decodeUtf8String(bytes, pos)
-                reasonString = v
-                pos += consumed
-            }
-
-            PropertyId.RECEIVE_MAXIMUM -> {
-                receiveMaximum = WireIntegers.decodeTwoByteInt(bytes, pos)
-                pos += 2
-            }
-
-            PropertyId.TOPIC_ALIAS_MAXIMUM -> {
-                topicAliasMaximum = WireIntegers.decodeTwoByteInt(bytes, pos)
-                pos += 2
-            }
-
-            PropertyId.TOPIC_ALIAS -> {
-                topicAlias = WireIntegers.decodeTwoByteInt(bytes, pos)
-                pos += 2
-            }
-
-            PropertyId.MAXIMUM_QOS -> {
-                maximumQos = bytes.u8(pos)
-                pos += 1
-            }
-
-            PropertyId.RETAIN_AVAILABLE -> {
-                retainAvailable = decodeBooleanByte(bytes, pos)
-                pos += 1
-            }
-
-            PropertyId.USER_PROPERTY -> {
-                val (key, value, consumed) = WireFormat.decodeStringPair(bytes, pos)
-                userProperties.add(key to value)
-                pos += consumed
-            }
-
-            PropertyId.MAXIMUM_PACKET_SIZE -> {
-                maximumPacketSize = WireIntegers.decodeFourByteInt(bytes, pos)
-                pos += FOUR_BYTE_SIZE
-            }
-
-            PropertyId.WILDCARD_SUBSCRIPTION_AVAILABLE -> {
-                wildcardSubscriptionAvailable = decodeBooleanByte(bytes, pos)
-                pos += 1
-            }
-
-            PropertyId.SUBSCRIPTION_IDENTIFIERS_AVAILABLE -> {
-                subscriptionIdentifiersAvailable = decodeBooleanByte(bytes, pos)
-                pos += 1
-            }
-
-            PropertyId.SHARED_SUBSCRIPTION_AVAILABLE -> {
-                sharedSubscriptionAvailable = decodeBooleanByte(bytes, pos)
-                pos += 1
-            }
-
-            else -> {
-                throw IllegalArgumentException("Unknown property ID: 0x${idResult.value.toString(HEX_RADIX)}")
-            }
-        }
-    }
-
-    return MqttProperties(
-        payloadFormatIndicator = payloadFormatIndicator,
-        messageExpiryInterval = messageExpiryInterval,
-        contentType = contentType,
-        responseTopic = responseTopic,
-        correlationData = correlationData,
-        subscriptionIdentifier = subscriptionIdentifier,
-        sessionExpiryInterval = sessionExpiryInterval,
-        assignedClientIdentifier = assignedClientIdentifier,
-        serverKeepAlive = serverKeepAlive,
-        authenticationMethod = authenticationMethod,
-        authenticationData = authenticationData,
-        requestProblemInformation = requestProblemInformation,
-        willDelayInterval = willDelayInterval,
-        requestResponseInformation = requestResponseInformation,
-        responseInformation = responseInformation,
-        serverReference = serverReference,
-        reasonString = reasonString,
-        receiveMaximum = receiveMaximum,
-        topicAliasMaximum = topicAliasMaximum,
-        topicAlias = topicAlias,
-        maximumQos = maximumQos,
-        retainAvailable = retainAvailable,
-        userProperties = userProperties,
-        maximumPacketSize = maximumPacketSize,
-        wildcardSubscriptionAvailable = wildcardSubscriptionAvailable,
-        subscriptionIdentifiersAvailable = subscriptionIdentifiersAvailable,
-        sharedSubscriptionAvailable = sharedSubscriptionAvailable,
-    )
-}
-
-private fun decodeBooleanByte(
-    bytes: ByteArray,
-    offset: Int,
-): Boolean {
-    require(offset < bytes.size) {
-        "Not enough bytes for boolean at offset $offset " +
-            "(bodySize=${bytes.size}). Hex: ${bytes.hexDump()}"
-    }
-    val b = bytes.u8(offset)
-    require(b == 0 || b == 1) {
-        "Malformed boolean value 0x${b.toString(HEX_RADIX)} at offset $offset (§1.5.1.4). " +
-            "Hex: ${bytes.hexDump()}"
-    }
-    return b == 1
-}
-
-private fun MqttProperties.encodePropertyBody(): ByteArray {
-    val parts = mutableListOf<ByteArray>()
-
-    if (payloadFormatIndicator) {
-        parts += encodeByteProp(PropertyId.PAYLOAD_FORMAT_INDICATOR, 1)
-    }
-    messageExpiryInterval?.let {
-        parts += encodeFourByteProp(PropertyId.MESSAGE_EXPIRY_INTERVAL, it)
-    }
-    contentType?.let {
-        parts += encodeStringProp(PropertyId.CONTENT_TYPE, it)
-    }
-    responseTopic?.let {
-        parts += encodeStringProp(PropertyId.RESPONSE_TOPIC, it)
-    }
-    correlationData?.let {
-        parts += encodeBinaryProp(PropertyId.CORRELATION_DATA, it)
-    }
-    subscriptionIdentifier.forEach { value ->
-        parts += VariableByteInt.encode(PropertyId.SUBSCRIPTION_IDENTIFIER) + VariableByteInt.encode(value)
-    }
-    sessionExpiryInterval?.let {
-        parts += encodeFourByteProp(PropertyId.SESSION_EXPIRY_INTERVAL, it)
-    }
-    assignedClientIdentifier?.let {
-        parts += encodeStringProp(PropertyId.ASSIGNED_CLIENT_IDENTIFIER, it)
-    }
-    serverKeepAlive?.let {
-        parts += encodeTwoByteProp(PropertyId.SERVER_KEEP_ALIVE, it)
-    }
-    authenticationMethod?.let {
-        parts += encodeStringProp(PropertyId.AUTHENTICATION_METHOD, it)
-    }
-    authenticationData?.let {
-        parts += encodeBinaryProp(PropertyId.AUTHENTICATION_DATA, it)
-    }
-    requestProblemInformation?.let {
-        parts += encodeBoolProp(PropertyId.REQUEST_PROBLEM_INFORMATION, it)
-    }
-    willDelayInterval?.let {
-        parts += encodeFourByteProp(PropertyId.WILL_DELAY_INTERVAL, it)
-    }
-    requestResponseInformation?.let {
-        parts += encodeBoolProp(PropertyId.REQUEST_RESPONSE_INFORMATION, it)
-    }
-    responseInformation?.let {
-        parts += encodeStringProp(PropertyId.RESPONSE_INFORMATION, it)
-    }
-    serverReference?.let {
-        parts += encodeStringProp(PropertyId.SERVER_REFERENCE, it)
-    }
-    reasonString?.let {
-        parts += encodeStringProp(PropertyId.REASON_STRING, it)
-    }
-    receiveMaximum?.let {
-        parts += encodeTwoByteProp(PropertyId.RECEIVE_MAXIMUM, it)
-    }
-    topicAliasMaximum?.let {
-        parts += encodeTwoByteProp(PropertyId.TOPIC_ALIAS_MAXIMUM, it)
-    }
-    topicAlias?.let {
-        parts += encodeTwoByteProp(PropertyId.TOPIC_ALIAS, it)
-    }
-    maximumQos?.let {
-        parts += encodeByteProp(PropertyId.MAXIMUM_QOS, it)
-    }
-    retainAvailable?.let {
-        parts += encodeBoolProp(PropertyId.RETAIN_AVAILABLE, it)
-    }
-    userProperties.forEach { (key, value) ->
-        parts += VariableByteInt.encode(PropertyId.USER_PROPERTY) + WireFormat.encodeStringPair(key, value)
-    }
-    maximumPacketSize?.let {
-        parts += encodeFourByteProp(PropertyId.MAXIMUM_PACKET_SIZE, it)
-    }
-    wildcardSubscriptionAvailable?.let {
-        parts += encodeBoolProp(PropertyId.WILDCARD_SUBSCRIPTION_AVAILABLE, it)
-    }
-    subscriptionIdentifiersAvailable?.let {
-        parts += encodeBoolProp(PropertyId.SUBSCRIPTION_IDENTIFIERS_AVAILABLE, it)
-    }
-    sharedSubscriptionAvailable?.let {
-        parts += encodeBoolProp(PropertyId.SHARED_SUBSCRIPTION_AVAILABLE, it)
-    }
-
-    val totalSize = parts.sumOf { it.size }
-    val result = ByteArray(totalSize)
-    var pos = 0
-    parts.forEach { part ->
-        part.copyInto(result, pos)
-        pos += part.size
-    }
-    return result
-}
-
-private fun encodeByteProp(
-    id: Int,
-    value: Int,
-): ByteArray = VariableByteInt.encode(id) + byteArrayOf(value.toByte())
-
-private fun encodeBoolProp(
-    id: Int,
-    value: Boolean,
-): ByteArray = encodeByteProp(id, if (value) 1 else 0)
-
-private fun encodeTwoByteProp(
-    id: Int,
-    value: Int,
-): ByteArray = VariableByteInt.encode(id) + WireIntegers.encodeTwoByteInt(value)
-
-private fun encodeFourByteProp(
-    id: Int,
-    value: Long,
-): ByteArray = VariableByteInt.encode(id) + WireIntegers.encodeFourByteInt(value)
-
-private fun encodeStringProp(
-    id: Int,
-    value: String,
-): ByteArray = VariableByteInt.encode(id) + WireFormat.encodeUtf8String(value)
-
-private fun encodeBinaryProp(
-    id: Int,
-    value: ByteArray,
-): ByteArray = VariableByteInt.encode(id) + WireFormat.encodeBinaryData(value)

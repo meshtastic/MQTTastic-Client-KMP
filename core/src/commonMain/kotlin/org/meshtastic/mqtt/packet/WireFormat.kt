@@ -63,12 +63,12 @@ internal object WireFormat {
             if (ch.isHighSurrogate()) {
                 val next = value.getOrNull(i + 1)
                 require(next != null && next.isLowSurrogate()) {
-                    "UTF-8 string must not contain unpaired surrogate U+${ch.code.toString(HEX_RADIX).uppercase()} (§1.5.4)"
+                    "UTF-8 string must not contain unpaired surrogate U+${ch.code.toString(radix = 16).uppercase()} (§1.5.4)"
                 }
                 i += 2 // skip the valid pair
             } else {
                 require(!ch.isLowSurrogate()) {
-                    "UTF-8 string must not contain unpaired surrogate U+${ch.code.toString(HEX_RADIX).uppercase()} (§1.5.4)"
+                    "UTF-8 string must not contain unpaired surrogate U+${ch.code.toString(radix = 16).uppercase()} (§1.5.4)"
                 }
                 i++
             }

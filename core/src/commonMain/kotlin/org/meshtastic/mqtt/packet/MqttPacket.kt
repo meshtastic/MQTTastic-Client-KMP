@@ -16,6 +16,7 @@
  */
 package org.meshtastic.mqtt.packet
 
+import org.meshtastic.mqtt.MqttProtocolVersion
 import org.meshtastic.mqtt.QoS
 import org.meshtastic.mqtt.ReasonCode
 import org.meshtastic.mqtt.RetainHandling
@@ -54,29 +55,30 @@ internal data class Connect(
     override val packetType: PacketType get() = PacketType.CONNECT
 
     init {
-        require(protocolLevel in intArrayOf(PROTOCOL_LEVEL_V3_1_1, PROTOCOL_LEVEL_V5_0)) {
+        require(MqttProtocolVersion.entries.any { it.protocolLevel == protocolLevel }) {
             "Unsupported protocol level: $protocolLevel (must be 4 for MQTT 3.1.1 or 5 for MQTT 5.0)"
         }
         require(keepAliveSeconds in 0..UINT16_MAX) { "keepAliveSeconds must be 0..65535" }
     }
 
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is Connect) return false
-        return protocolName == other.protocolName &&
+    override fun equals(other: Any?): Boolean = this === other || (other is Connect && sameSession(other) && sameWill(other))
+
+    private fun sameSession(other: Connect): Boolean =
+        protocolName == other.protocolName &&
             protocolLevel == other.protocolLevel &&
             cleanStart == other.cleanStart &&
             keepAliveSeconds == other.keepAliveSeconds &&
             clientId == other.clientId &&
-            willTopic == other.willTopic &&
-            willPayload.contentEqualsNullable(other.willPayload) &&
-            willQos == other.willQos &&
-            willRetain == other.willRetain &&
-            willProperties == other.willProperties &&
             username == other.username &&
             password.contentEqualsNullable(other.password) &&
             properties == other.properties
-    }
+
+    private fun sameWill(other: Connect): Boolean =
+        willTopic == other.willTopic &&
+            willPayload.contentEqualsNullable(other.willPayload) &&
+            willQos == other.willQos &&
+            willRetain == other.willRetain &&
+            willProperties == other.willProperties
 
     override fun hashCode(): Int {
         var result = protocolName.hashCode()

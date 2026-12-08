@@ -49,7 +49,7 @@ internal fun decodePacket(
     // Validate flags (PUBLISH has variable flags)
     type.requiredFlags?.let { required ->
         require(flags == required) {
-            "Invalid flags for ${type.name}: expected 0x${required.toString(HEX_RADIX)}, got 0x${flags.toString(HEX_RADIX)}"
+            "Invalid flags for ${type.name}: expected 0x${required.toString(radix = 16)}, got 0x${flags.toString(radix = 16)}"
         }
     }
 

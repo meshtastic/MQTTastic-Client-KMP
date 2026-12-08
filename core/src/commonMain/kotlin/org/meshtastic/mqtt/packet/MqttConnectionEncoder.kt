@@ -116,12 +116,5 @@ internal fun Auth.encodeAuth(version: MqttProtocolVersion): Pair<Int, ByteArray>
 
 /** Map a [ReasonCode] to an MQTT 3.1.1 CONNACK return code byte (§3.2.2.3). */
 internal fun connAckReturnCodeFromReasonCode(rc: ReasonCode): Int =
-    when (rc) {
-        ReasonCode.SUCCESS -> 0
-        ReasonCode.UNSUPPORTED_PROTOCOL_VERSION -> 1
-        ReasonCode.CLIENT_IDENTIFIER_NOT_VALID -> 2
-        ReasonCode.SERVER_UNAVAILABLE -> V311_CONNACK_SERVER_UNAVAILABLE
-        ReasonCode.BAD_USER_NAME_OR_PASSWORD -> V311_CONNACK_BAD_CREDENTIALS
-        ReasonCode.NOT_AUTHORIZED -> V311_CONNACK_NOT_AUTHORIZED
-        else -> V311_CONNACK_NOT_AUTHORIZED // Map unknown failures to "Not authorized" as a safe fallback
-    }
+    // Unknown failures map to "Not authorized" (the last code) as a safe fallback
+    V311_CONNACK_RETURN_CODES.indexOf(rc).takeIf { it >= 0 } ?: V311_CONNACK_RETURN_CODES.lastIndex
