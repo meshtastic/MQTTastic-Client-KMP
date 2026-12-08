@@ -166,7 +166,9 @@ internal class Reconnector(
         ) {
             ReconnectOutcome.Done
         } catch (
-            e: Exception,
+            // An attempt runs the user's transport factory, the 3.1.1 fallback and the resubscribe: any failure is
+            // retried, not thrown out of the reconnect loop.
+            @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
             ReconnectOutcome.Failed(e.toMqttException(), e)
         }

@@ -86,7 +86,9 @@ internal class KeepAlive(
         ) {
             // Job was cancelled — expected during disconnect
         } catch (
-            e: Exception,
+            // Last resort for the keepalive loop: a PINGREQ goes through the transport and the encoder, and anything
+            // that escapes would stop pings while the client stays Connected.
+            @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
             if (isActive) {
                 log.error(CONNECTION_LOG_TAG, throwable = e) { "Keepalive error: ${e.message}" }

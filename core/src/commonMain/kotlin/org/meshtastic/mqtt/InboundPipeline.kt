@@ -79,7 +79,9 @@ internal class InboundPipeline(
             ) {
                 // Job was cancelled — expected during disconnect
             } catch (
-                e: Exception,
+                // Last resort for the read loop: the transport, the decoders and the packet handlers all run here,
+                // and anything that escapes would leave the client Connected on a dead loop.
+                @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
                 if (isActive) {
                     log.error(CONNECTION_LOG_TAG, throwable = e) { "Read loop error: ${e.message}" }

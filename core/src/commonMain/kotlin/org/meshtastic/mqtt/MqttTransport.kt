@@ -30,6 +30,9 @@ import org.meshtastic.mqtt.packet.UINT16_MAX
  * This is a published service-provider interface (SPI): transport modules implement it and
  * supply an instance through [MqttConfig.Builder.transportFactory]. Most consumers never touch
  * it directly — they pick a transport module and use [MqttClient].
+ *
+ * The client treats any exception from these members, other than `CancellationException`, as a
+ * connection failure.
  */
 public interface MqttTransport {
     /** Establish a connection to the broker. */
