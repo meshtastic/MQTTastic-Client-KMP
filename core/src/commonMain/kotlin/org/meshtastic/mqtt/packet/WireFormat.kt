@@ -17,7 +17,8 @@
 package org.meshtastic.mqtt.packet
 
 /**
- * Wire format encoding/decoding helpers for MQTT 5.0 primitive types (§1.5).
+ * Wire format encoding/decoding helpers for MQTT 5.0 strings, binary data and string pairs (§1.5);
+ * integers live in [WireIntegers].
  *
  * All multi-byte integers use big-endian byte order per the MQTT spec.
  */
@@ -27,12 +28,8 @@ internal object WireFormat {
     fun encodeUtf8String(value: String): ByteArray {
         val utf8 = value.encodeToByteArray()
         requireValidMqttUtf8(value)
-        require(utf8.size <= 65_535) { "UTF-8 string length ${utf8.size} exceeds max 65535" }
-        val result = ByteArray(2 + utf8.size)
-        result[0] = (utf8.size shr 8).toByte()
-        result[1] = (utf8.size and 0xFF).toByte()
-        utf8.copyInto(result, 2)
-        return result
+        require(utf8.size <= UINT16_MAX) { "UTF-8 string length ${utf8.size} exceeds max $UINT16_MAX" }
+        return WireIntegers.encodeTwoByteInt(utf8.size) + utf8
     }
 
     /** @return Pair of (decoded string, total bytes consumed including length prefix). */
@@ -40,14 +37,15 @@ internal object WireFormat {
         bytes: ByteArray,
         offset: Int,
     ): Pair<String, Int> {
-        require(offset + 2 <= bytes.size) { "Not enough bytes for UTF-8 string length at offset $offset" }
-        val length = ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)
-        require(offset + 2 + length <= bytes.size) {
-            "Not enough bytes for UTF-8 string data: need $length at offset ${offset + 2}"
+        require(offset + TWO_BYTE_SIZE <= bytes.size) { "Not enough bytes for UTF-8 string length at offset $offset" }
+        val length = WireIntegers.readUInt16(bytes, offset)
+        val start = offset + TWO_BYTE_SIZE
+        require(start + length <= bytes.size) {
+            "Not enough bytes for UTF-8 string data: need $length at offset $start"
         }
-        val str = bytes.decodeToString(offset + 2, offset + 2 + length)
+        val str = bytes.decodeToString(start, start + length)
         requireValidMqttUtf8(str)
-        return str to (2 + length)
+        return str to (TWO_BYTE_SIZE + length)
     }
 
     /**
@@ -65,12 +63,12 @@ internal object WireFormat {
             if (ch.isHighSurrogate()) {
                 val next = value.getOrNull(i + 1)
                 require(next != null && next.isLowSurrogate()) {
-                    "UTF-8 string must not contain unpaired surrogate U+${ch.code.toString(16).uppercase()} (§1.5.4)"
+                    "UTF-8 string must not contain unpaired surrogate U+${ch.code.toString(HEX_RADIX).uppercase()} (§1.5.4)"
                 }
                 i += 2 // skip the valid pair
             } else {
                 require(!ch.isLowSurrogate()) {
-                    "UTF-8 string must not contain unpaired surrogate U+${ch.code.toString(16).uppercase()} (§1.5.4)"
+                    "UTF-8 string must not contain unpaired surrogate U+${ch.code.toString(HEX_RADIX).uppercase()} (§1.5.4)"
                 }
                 i++
             }
@@ -80,12 +78,8 @@ internal object WireFormat {
     // --- Binary Data (§1.5.6): 2-byte big-endian length prefix + raw bytes ---
 
     fun encodeBinaryData(value: ByteArray): ByteArray {
-        require(value.size <= 65_535) { "Binary data length ${value.size} exceeds max 65535" }
-        val result = ByteArray(2 + value.size)
-        result[0] = (value.size shr 8).toByte()
-        result[1] = (value.size and 0xFF).toByte()
-        value.copyInto(result, 2)
-        return result
+        require(value.size <= UINT16_MAX) { "Binary data length ${value.size} exceeds max $UINT16_MAX" }
+        return WireIntegers.encodeTwoByteInt(value.size) + value
     }
 
     /** @return Pair of (decoded bytes, total bytes consumed including length prefix). */
@@ -93,54 +87,13 @@ internal object WireFormat {
         bytes: ByteArray,
         offset: Int,
     ): Pair<ByteArray, Int> {
-        require(offset + 2 <= bytes.size) { "Not enough bytes for binary data length at offset $offset" }
-        val length = ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)
-        require(offset + 2 + length <= bytes.size) {
-            "Not enough bytes for binary data: need $length at offset ${offset + 2}"
+        require(offset + TWO_BYTE_SIZE <= bytes.size) { "Not enough bytes for binary data length at offset $offset" }
+        val length = WireIntegers.readUInt16(bytes, offset)
+        val start = offset + TWO_BYTE_SIZE
+        require(start + length <= bytes.size) {
+            "Not enough bytes for binary data: need $length at offset $start"
         }
-        val data = bytes.copyOfRange(offset + 2, offset + 2 + length)
-        return data to (2 + length)
-    }
-
-    // --- Two Byte Integer (§1.5.2): big-endian UInt16 ---
-
-    fun encodeTwoByteInt(value: Int): ByteArray {
-        require(value in 0..65_535) { "Two Byte Integer $value out of range 0..65535" }
-        return byteArrayOf(
-            (value shr 8).toByte(),
-            (value and 0xFF).toByte(),
-        )
-    }
-
-    fun decodeTwoByteInt(
-        bytes: ByteArray,
-        offset: Int,
-    ): Int {
-        require(offset + 2 <= bytes.size) { "Not enough bytes for Two Byte Integer at offset $offset" }
-        return ((bytes[offset].toInt() and 0xFF) shl 8) or (bytes[offset + 1].toInt() and 0xFF)
-    }
-
-    // --- Four Byte Integer (§1.5.3): big-endian UInt32 ---
-
-    fun encodeFourByteInt(value: Long): ByteArray {
-        require(value in 0..4_294_967_295L) { "Four Byte Integer $value out of range 0..4294967295" }
-        return byteArrayOf(
-            (value shr 24).toByte(),
-            (value shr 16 and 0xFF).toByte(),
-            (value shr 8 and 0xFF).toByte(),
-            (value and 0xFF).toByte(),
-        )
-    }
-
-    fun decodeFourByteInt(
-        bytes: ByteArray,
-        offset: Int,
-    ): Long {
-        require(offset + 4 <= bytes.size) { "Not enough bytes for Four Byte Integer at offset $offset" }
-        return ((bytes[offset].toInt() and 0xFF).toLong() shl 24) or
-            ((bytes[offset + 1].toInt() and 0xFF).toLong() shl 16) or
-            ((bytes[offset + 2].toInt() and 0xFF).toLong() shl 8) or
-            (bytes[offset + 3].toInt() and 0xFF).toLong()
+        return bytes.copyOfRange(start, start + length) to (TWO_BYTE_SIZE + length)
     }
 
     // --- UTF-8 String Pair (§1.5.7) ---

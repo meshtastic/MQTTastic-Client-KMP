@@ -43,13 +43,13 @@ public object VariableByteInt {
     public fun encode(value: Int): ByteArray {
         require(value in 0..MAX_VALUE) { "Value $value out of VBI range 0..$MAX_VALUE" }
 
-        val buf = ByteArray(4)
+        val buf = ByteArray(VBI_MAX_BYTES)
         var remaining = value
         var pos = 0
         do {
-            var encodedByte = remaining and 0x7F
-            remaining = remaining ushr 7
-            if (remaining > 0) encodedByte = encodedByte or 0x80
+            var encodedByte = remaining and VBI_DATA_MASK
+            remaining = remaining ushr VBI_DATA_BITS
+            if (remaining > 0) encodedByte = encodedByte or VBI_CONTINUATION_BIT
             buf[pos++] = encodedByte.toByte()
         } while (remaining > 0)
 
@@ -73,13 +73,13 @@ public object VariableByteInt {
 
         do {
             require(index < bytes.size) { "Malformed VBI: unexpected end of data" }
-            require(index - offset < 4) { "Malformed VBI: exceeds 4 bytes" }
+            require(index - offset < VBI_MAX_BYTES) { "Malformed VBI: exceeds $VBI_MAX_BYTES bytes" }
 
-            val encodedByte = bytes[index].toInt() and 0xFF
-            value += (encodedByte and 0x7F) * multiplier
-            multiplier *= 128
+            val encodedByte = bytes[index].toInt() and BYTE_MASK
+            value += (encodedByte and VBI_DATA_MASK) * multiplier
+            multiplier *= VBI_MULTIPLIER_STEP
             index++
-        } while (encodedByte and 0x80 != 0)
+        } while (encodedByte and VBI_CONTINUATION_BIT != 0)
 
         return VbiResult(value, index - offset)
     }

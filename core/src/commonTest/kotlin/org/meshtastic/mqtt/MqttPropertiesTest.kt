@@ -20,6 +20,7 @@ import org.meshtastic.mqtt.packet.MqttProperties
 import org.meshtastic.mqtt.packet.PropertyId
 import org.meshtastic.mqtt.packet.VariableByteInt
 import org.meshtastic.mqtt.packet.WireFormat
+import org.meshtastic.mqtt.packet.WireIntegers
 import org.meshtastic.mqtt.packet.decodeProperties
 import org.meshtastic.mqtt.packet.encode
 import kotlin.test.Test
@@ -272,47 +273,47 @@ class MqttPropertiesTest {
 
     @Test
     fun wireFormatTwoByteIntZero() {
-        val encoded = WireFormat.encodeTwoByteInt(0)
+        val encoded = WireIntegers.encodeTwoByteInt(0)
         assertContentEquals(byteArrayOf(0x00, 0x00), encoded)
-        assertEquals(0, WireFormat.decodeTwoByteInt(encoded, 0))
+        assertEquals(0, WireIntegers.decodeTwoByteInt(encoded, 0))
     }
 
     @Test
     fun wireFormatTwoByteIntOne() {
-        val encoded = WireFormat.encodeTwoByteInt(1)
+        val encoded = WireIntegers.encodeTwoByteInt(1)
         assertContentEquals(byteArrayOf(0x00, 0x01), encoded)
-        assertEquals(1, WireFormat.decodeTwoByteInt(encoded, 0))
+        assertEquals(1, WireIntegers.decodeTwoByteInt(encoded, 0))
     }
 
     @Test
     fun wireFormatTwoByteIntMax() {
-        val encoded = WireFormat.encodeTwoByteInt(65535)
+        val encoded = WireIntegers.encodeTwoByteInt(65535)
         assertContentEquals(byteArrayOf(0xFF.toByte(), 0xFF.toByte()), encoded)
-        assertEquals(65535, WireFormat.decodeTwoByteInt(encoded, 0))
+        assertEquals(65535, WireIntegers.decodeTwoByteInt(encoded, 0))
     }
 
     @Test
     fun wireFormatFourByteIntZero() {
-        val encoded = WireFormat.encodeFourByteInt(0)
+        val encoded = WireIntegers.encodeFourByteInt(0)
         assertContentEquals(byteArrayOf(0x00, 0x00, 0x00, 0x00), encoded)
-        assertEquals(0L, WireFormat.decodeFourByteInt(encoded, 0))
+        assertEquals(0L, WireIntegers.decodeFourByteInt(encoded, 0))
     }
 
     @Test
     fun wireFormatFourByteIntOne() {
-        val encoded = WireFormat.encodeFourByteInt(1)
+        val encoded = WireIntegers.encodeFourByteInt(1)
         assertContentEquals(byteArrayOf(0x00, 0x00, 0x00, 0x01), encoded)
-        assertEquals(1L, WireFormat.decodeFourByteInt(encoded, 0))
+        assertEquals(1L, WireIntegers.decodeFourByteInt(encoded, 0))
     }
 
     @Test
     fun wireFormatFourByteIntMax() {
-        val encoded = WireFormat.encodeFourByteInt(4_294_967_295L)
+        val encoded = WireIntegers.encodeFourByteInt(4_294_967_295L)
         assertContentEquals(
             byteArrayOf(0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte()),
             encoded,
         )
-        assertEquals(4_294_967_295L, WireFormat.decodeFourByteInt(encoded, 0))
+        assertEquals(4_294_967_295L, WireIntegers.decodeFourByteInt(encoded, 0))
     }
 
     @Test

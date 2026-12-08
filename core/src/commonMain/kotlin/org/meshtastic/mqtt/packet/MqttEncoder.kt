@@ -32,143 +32,54 @@ import org.meshtastic.mqtt.ReasonCode
 internal fun MqttPacket.encode(version: MqttProtocolVersion = MqttProtocolVersion.V5_0): ByteArray {
     val (flags, variableHeaderAndPayload) =
         when (this) {
-            is Connect -> {
-                encodeConnect(version)
-            }
+            is Connect -> encodeConnect(version)
 
-            is ConnAck -> {
-                encodeConnAck(version)
-            }
+            is ConnAck -> encodeConnAck(version)
 
-            is Publish -> {
-                encodePublish(version)
-            }
+            is Publish -> encodePublish(version)
 
-            is PubAck -> {
-                encodePubAckLike(PacketType.PUBACK, packetIdentifier, reasonCode, properties, version)
-            }
+            is PubAck -> encodePubAckLike(PacketType.PUBACK, packetIdentifier, reasonCode, properties, version)
 
-            is PubRec -> {
-                encodePubAckLike(PacketType.PUBREC, packetIdentifier, reasonCode, properties, version)
-            }
+            is PubRec -> encodePubAckLike(PacketType.PUBREC, packetIdentifier, reasonCode, properties, version)
 
-            is PubRel -> {
-                encodePubAckLike(PacketType.PUBREL, packetIdentifier, reasonCode, properties, version)
-            }
+            is PubRel -> encodePubAckLike(PacketType.PUBREL, packetIdentifier, reasonCode, properties, version)
 
-            is PubComp -> {
-                encodePubAckLike(PacketType.PUBCOMP, packetIdentifier, reasonCode, properties, version)
-            }
+            is PubComp -> encodePubAckLike(PacketType.PUBCOMP, packetIdentifier, reasonCode, properties, version)
 
-            is Subscribe -> {
-                encodeSubscribe(version)
-            }
+            is Subscribe -> encodeSubscribe(version)
 
-            is SubAck -> {
-                encodeSubAck(version)
-            }
+            is SubAck -> encodeSubAck(version)
 
-            is Unsubscribe -> {
-                encodeUnsubscribe(version)
-            }
+            is Unsubscribe -> encodeUnsubscribe(version)
 
-            is UnsubAck -> {
-                encodeUnsubAck(version)
-            }
+            is UnsubAck -> encodeUnsubAck(version)
 
-            PingReq -> {
-                encodePing(PacketType.PINGREQ)
-            }
+            PingReq -> encodePing(PacketType.PINGREQ)
 
-            PingResp -> {
-                encodePing(PacketType.PINGRESP)
-            }
+            PingResp -> encodePing(PacketType.PINGRESP)
 
-            is Disconnect -> {
-                encodeDisconnect(version)
-            }
+            is Disconnect -> encodeDisconnect(version)
 
-            is Auth -> {
-                require(version == MqttProtocolVersion.V5_0) {
-                    "AUTH packets are not supported in MQTT 3.1.1"
-                }
-                encodeAuth()
-            }
+            is Auth -> encodeAuth(version)
         }
 
-    val fixedHeaderByte = (packetType.value shl 4) or flags
+    val fixedHeaderByte = (packetType.value shl NIBBLE_BITS) or flags
     val remainingLength = VariableByteInt.encode(variableHeaderAndPayload.size)
     return byteArrayOf(fixedHeaderByte.toByte()) + remainingLength + variableHeaderAndPayload
-}
-
-// --- §3.1 CONNECT ---
-
-private fun Connect.encodeConnect(version: MqttProtocolVersion): Pair<Int, ByteArray> {
-    val parts = mutableListOf<ByteArray>()
-
-    // Variable header
-    parts += WireFormat.encodeUtf8String(protocolName)
-    parts += byteArrayOf(protocolLevel.toByte())
-
-    // Connect flags
-    var connectFlags = 0
-    if (cleanStart) connectFlags = connectFlags or 0x02
-    if (willTopic != null) {
-        connectFlags = connectFlags or 0x04
-        connectFlags = connectFlags or (willQos.value shl 3)
-        if (willRetain) connectFlags = connectFlags or 0x20
-    }
-    if (password != null) connectFlags = connectFlags or 0x40
-    if (username != null) connectFlags = connectFlags or 0x80
-    parts += byteArrayOf(connectFlags.toByte())
-
-    parts += WireFormat.encodeTwoByteInt(keepAliveSeconds)
-    if (version.supportsProperties) {
-        parts += properties.encode()
-    }
-
-    // Payload
-    parts += WireFormat.encodeUtf8String(clientId)
-    if (willTopic != null) {
-        if (version.supportsProperties) {
-            parts += willProperties.encode()
-        }
-        parts += WireFormat.encodeUtf8String(willTopic)
-        parts += WireFormat.encodeBinaryData(willPayload ?: byteArrayOf())
-    }
-    username?.let { parts += WireFormat.encodeUtf8String(it) }
-    password?.let { parts += WireFormat.encodeBinaryData(it) }
-
-    return 0b0000 to joinByteArrays(parts)
-}
-
-// --- §3.2 CONNACK ---
-
-private fun ConnAck.encodeConnAck(version: MqttProtocolVersion): Pair<Int, ByteArray> {
-    val parts = mutableListOf<ByteArray>()
-    parts += byteArrayOf(if (sessionPresent) 0x01 else 0x00)
-    if (version.supportsProperties) {
-        parts += byteArrayOf(reasonCode.value.toByte())
-        parts += properties.encode()
-    } else {
-        // MQTT 3.1.1: single return code byte (§3.2.2.3)
-        parts += byteArrayOf(connAckReturnCodeFromReasonCode(reasonCode).toByte())
-    }
-    return 0b0000 to joinByteArrays(parts)
 }
 
 // --- §3.3 PUBLISH ---
 
 private fun Publish.encodePublish(version: MqttProtocolVersion): Pair<Int, ByteArray> {
     val flags =
-        (if (dup) 0b1000 else 0) or
-            (qos.value shl 1) or
+        (if (dup) PUBLISH_FLAG_DUP else 0) or
+            (qos.value shl PUBLISH_QOS_SHIFT) or
             (if (retain) 0b0001 else 0)
 
     val parts = mutableListOf<ByteArray>()
     parts += WireFormat.encodeUtf8String(topicName)
     if (qos != QoS.AT_MOST_ONCE) {
-        parts += WireFormat.encodeTwoByteInt(packetIdentifier!!)
+        parts += WireIntegers.encodeTwoByteInt(packetIdentifier!!)
     }
     if (version.supportsProperties) {
         parts += properties.encode()
@@ -189,31 +100,28 @@ private fun encodePubAckLike(
 ): Pair<Int, ByteArray> {
     val flags = type.requiredFlags ?: 0
 
-    // MQTT 3.1.1: only packet ID, no reason code or properties (§3.4)
-    if (!version.supportsProperties) {
-        return flags to WireFormat.encodeTwoByteInt(packetId)
-    }
-
-    // Short form: if reason code is SUCCESS and no properties, just packet ID
-    if (rc == ReasonCode.SUCCESS && props == MqttProperties.EMPTY) {
-        return flags to WireFormat.encodeTwoByteInt(packetId)
-    }
-
-    val parts = mutableListOf<ByteArray>()
-    parts += WireFormat.encodeTwoByteInt(packetId)
-    parts += byteArrayOf(rc.value.toByte())
-    if (props != MqttProperties.EMPTY) {
-        parts += props.encode()
-    }
-
-    return flags to joinByteArrays(parts)
+    // MQTT 3.1.1 has only the packet ID (§3.4); v5 short form is SUCCESS with no properties
+    val shortForm = !version.supportsProperties || (rc == ReasonCode.SUCCESS && props == MqttProperties.EMPTY)
+    val body =
+        if (shortForm) {
+            WireIntegers.encodeTwoByteInt(packetId)
+        } else {
+            val parts = mutableListOf<ByteArray>()
+            parts += WireIntegers.encodeTwoByteInt(packetId)
+            parts += byteArrayOf(rc.value.toByte())
+            if (props != MqttProperties.EMPTY) {
+                parts += props.encode()
+            }
+            joinByteArrays(parts)
+        }
+    return flags to body
 }
 
 // --- §3.8 SUBSCRIBE ---
 
 private fun Subscribe.encodeSubscribe(version: MqttProtocolVersion): Pair<Int, ByteArray> {
     val parts = mutableListOf<ByteArray>()
-    parts += WireFormat.encodeTwoByteInt(packetIdentifier)
+    parts += WireIntegers.encodeTwoByteInt(packetIdentifier)
     if (version.supportsProperties) {
         parts += properties.encode()
     }
@@ -222,9 +130,9 @@ private fun Subscribe.encodeSubscribe(version: MqttProtocolVersion): Pair<Int, B
         parts += WireFormat.encodeUtf8String(sub.topicFilter)
         if (version.supportsProperties) {
             val options =
-                (sub.retainHandling.value shl 4) or
-                    (if (sub.retainAsPublished) 0x08 else 0) or
-                    (if (sub.noLocal) 0x04 else 0) or
+                (sub.retainHandling.value shl SUB_RETAIN_HANDLING_SHIFT) or
+                    (if (sub.retainAsPublished) SUB_FLAG_RETAIN_AS_PUBLISHED else 0) or
+                    (if (sub.noLocal) SUB_FLAG_NO_LOCAL else 0) or
                     sub.maxQos.value
             parts += byteArrayOf(options.toByte())
         } else {
@@ -240,7 +148,7 @@ private fun Subscribe.encodeSubscribe(version: MqttProtocolVersion): Pair<Int, B
 
 private fun SubAck.encodeSubAck(version: MqttProtocolVersion): Pair<Int, ByteArray> {
     val parts = mutableListOf<ByteArray>()
-    parts += WireFormat.encodeTwoByteInt(packetIdentifier)
+    parts += WireIntegers.encodeTwoByteInt(packetIdentifier)
     if (version.supportsProperties) {
         parts += properties.encode()
     }
@@ -257,7 +165,7 @@ private fun SubAck.encodeSubAck(version: MqttProtocolVersion): Pair<Int, ByteArr
 
 private fun Unsubscribe.encodeUnsubscribe(version: MqttProtocolVersion): Pair<Int, ByteArray> {
     val parts = mutableListOf<ByteArray>()
-    parts += WireFormat.encodeTwoByteInt(packetIdentifier)
+    parts += WireIntegers.encodeTwoByteInt(packetIdentifier)
     if (version.supportsProperties) {
         parts += properties.encode()
     }
@@ -271,7 +179,7 @@ private fun Unsubscribe.encodeUnsubscribe(version: MqttProtocolVersion): Pair<In
 
 private fun UnsubAck.encodeUnsubAck(version: MqttProtocolVersion): Pair<Int, ByteArray> {
     val parts = mutableListOf<ByteArray>()
-    parts += WireFormat.encodeTwoByteInt(packetIdentifier)
+    parts += WireIntegers.encodeTwoByteInt(packetIdentifier)
     if (version.supportsProperties) {
         parts += properties.encode()
         parts += ByteArray(reasonCodes.size) { reasonCodes[it].value.toByte() }
@@ -287,44 +195,9 @@ private fun encodePing(type: PacketType): Pair<Int, ByteArray> {
     return flags to byteArrayOf()
 }
 
-// --- §3.14 DISCONNECT ---
-
-private fun Disconnect.encodeDisconnect(version: MqttProtocolVersion): Pair<Int, ByteArray> {
-    // MQTT 3.1.1: DISCONNECT has no variable header or payload (§3.14)
-    if (!version.supportsProperties) {
-        return 0b0000 to byteArrayOf()
-    }
-
-    // Short form: if reason code is SUCCESS and no properties, empty body
-    if (reasonCode == ReasonCode.SUCCESS && properties == MqttProperties.EMPTY) {
-        return 0b0000 to byteArrayOf()
-    }
-
-    val parts = mutableListOf<ByteArray>()
-    parts += byteArrayOf(reasonCode.value.toByte())
-    if (properties != MqttProperties.EMPTY) {
-        parts += properties.encode()
-    }
-
-    return 0b0000 to joinByteArrays(parts)
-}
-
-// --- §3.15 AUTH ---
-
-private fun Auth.encodeAuth(): Pair<Int, ByteArray> {
-    // §3.15.1: Short form — if reason code is SUCCESS and no properties, Remaining Length is 0
-    if (reasonCode == ReasonCode.SUCCESS && properties == MqttProperties.EMPTY) {
-        return 0b0000 to byteArrayOf()
-    }
-    val parts = mutableListOf<ByteArray>()
-    parts += byteArrayOf(reasonCode.value.toByte())
-    parts += properties.encode()
-    return 0b0000 to joinByteArrays(parts)
-}
-
 // --- Utility ---
 
-private fun joinByteArrays(parts: List<ByteArray>): ByteArray {
+internal fun joinByteArrays(parts: List<ByteArray>): ByteArray {
     val totalSize = parts.sumOf { it.size }
     val result = ByteArray(totalSize)
     var pos = 0
@@ -335,23 +208,11 @@ private fun joinByteArrays(parts: List<ByteArray>): ByteArray {
     return result
 }
 
-/** Map a [ReasonCode] to an MQTT 3.1.1 CONNACK return code byte (§3.2.2.3). */
-internal fun connAckReturnCodeFromReasonCode(rc: ReasonCode): Int =
-    when (rc) {
-        ReasonCode.SUCCESS -> 0
-        ReasonCode.UNSUPPORTED_PROTOCOL_VERSION -> 1
-        ReasonCode.CLIENT_IDENTIFIER_NOT_VALID -> 2
-        ReasonCode.SERVER_UNAVAILABLE -> 3
-        ReasonCode.BAD_USER_NAME_OR_PASSWORD -> 4
-        ReasonCode.NOT_AUTHORIZED -> 5
-        else -> 5 // Map unknown failures to "Not authorized" as a safe fallback
-    }
-
 /** Map a [ReasonCode] to an MQTT 3.1.1 SUBACK return code byte (§3.9.3). */
 internal fun subAckReturnCodeFromReasonCode(rc: ReasonCode): Int =
     when (rc) {
         ReasonCode.SUCCESS -> 0x00
         ReasonCode.GRANTED_QOS_1 -> 0x01
         ReasonCode.GRANTED_QOS_2 -> 0x02
-        else -> 0x80 // Failure
+        else -> V311_SUBACK_FAILURE
     }

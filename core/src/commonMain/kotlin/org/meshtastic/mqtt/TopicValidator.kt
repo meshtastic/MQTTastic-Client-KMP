@@ -28,6 +28,8 @@ internal object TopicValidator {
     /** Maximum topic/filter length in bytes (UTF-8 encoded), per §1.5.4. */
     private const val MAX_TOPIC_LENGTH_BYTES = 65_535
 
+    private const val SHARE_PREFIX = "\$share/"
+
     /**
      * Validate a topic name for publishing (§4.7.1).
      *
@@ -69,8 +71,8 @@ internal object TopicValidator {
 
         // Handle shared subscription prefix: $share/{ShareName}/{filter} (§4.8.2)
         val actualFilter =
-            if (filter.startsWith("\$share/")) {
-                val afterPrefix = filter.substring(7) // Skip "$share/"
+            if (filter.startsWith(SHARE_PREFIX)) {
+                val afterPrefix = filter.substring(SHARE_PREFIX.length)
                 val slashIdx = afterPrefix.indexOf('/')
                 require(slashIdx > 0) {
                     "Shared subscription must have format '\$share/{ShareName}/{filter}' (§4.8.2)"
@@ -94,7 +96,7 @@ internal object TopicValidator {
     /**
      * Check if a topic filter uses the shared subscription syntax `$share/{ShareName}/{filter}`.
      */
-    fun isSharedSubscription(filter: String): Boolean = filter.startsWith("\$share/")
+    fun isSharedSubscription(filter: String): Boolean = filter.startsWith(SHARE_PREFIX)
 
     /** Check if a topic filter contains wildcard characters (`#` or `+`). */
     fun containsWildcards(filter: String): Boolean = '#' in filter || '+' in filter

@@ -17,6 +17,9 @@
 package org.meshtastic.mqtt
 
 import kotlinx.io.bytestring.ByteString
+import org.meshtastic.mqtt.packet.UINT16_MAX
+import org.meshtastic.mqtt.packet.UINT32_MAX
+import org.meshtastic.mqtt.packet.VariableByteInt
 
 /**
  * Represents a received or outgoing MQTT message with full MQTT 5.0 properties.
@@ -128,15 +131,15 @@ public data class PublishProperties(
 ) {
     init {
         messageExpiryInterval?.let {
-            require(it in 0..4_294_967_295L) {
+            require(it in 0..UINT32_MAX) {
                 "messageExpiryInterval must be 0..4294967295, got: $it"
             }
         }
         topicAlias?.let {
-            require(it in 1..65_535) { "topicAlias must be 1..65535, got: $it" }
+            require(it in 1..UINT16_MAX) { "topicAlias must be 1..65535, got: $it" }
         }
         subscriptionIdentifiers.forEach {
-            require(it in 1..268_435_455) {
+            require(it in 1..VariableByteInt.MAX_VALUE) {
                 "subscriptionIdentifier must be 1..268435455, got: $it"
             }
         }

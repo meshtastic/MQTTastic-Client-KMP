@@ -17,6 +17,8 @@
 package org.meshtastic.mqtt
 
 import kotlinx.io.bytestring.ByteString
+import org.meshtastic.mqtt.packet.UINT16_MAX
+import org.meshtastic.mqtt.packet.UINT32_MAX
 
 /**
  * Configuration for an MQTT 5.0 client connection.
@@ -141,23 +143,23 @@ public data class MqttConfig(
     val transportFactory: MqttTransportFactory? = null,
 ) {
     init {
-        require(keepAliveSeconds in 0..65_535) {
+        require(keepAliveSeconds in 0..UINT16_MAX) {
             "keepAliveSeconds must be 0..65535, got: $keepAliveSeconds"
         }
         sessionExpiryInterval?.let {
-            require(it in 0..4_294_967_295L) {
+            require(it in 0..UINT32_MAX) {
                 "sessionExpiryInterval must be 0..4294967295, got: $it"
             }
         }
-        require(receiveMaximum in 1..65_535) {
+        require(receiveMaximum in 1..UINT16_MAX) {
             "receiveMaximum must be 1..65535, got: $receiveMaximum"
         }
         maximumPacketSize?.let {
-            require(it in 1..4_294_967_295L) {
+            require(it in 1..UINT32_MAX) {
                 "maximumPacketSize must be 1..4294967295, got: $it"
             }
         }
-        require(topicAliasMaximum in 0..65_535) {
+        require(topicAliasMaximum in 0..UINT16_MAX) {
             "topicAliasMaximum must be 0..65535, got: $topicAliasMaximum"
         }
         require(reconnectBaseDelayMs > 0) {
@@ -214,7 +216,7 @@ public data class MqttConfig(
             "requestResponseInformation is not supported in MQTT 3.1.1"
         }
         // receiveMaximum default (65535) is fine — it means "no limit" which is 3.1.1 behavior
-        require(receiveMaximum == 65535) {
+        require(receiveMaximum == UINT16_MAX) {
             "receiveMaximum is not supported in MQTT 3.1.1 (must be default 65535)"
         }
         // §3.1.2.3: In 3.1.1, password flag requires username flag
@@ -492,12 +494,12 @@ public data class WillConfig(
         require(topic.isNotBlank()) { "Will topic must not be blank" }
         TopicValidator.validateTopicName(topic)
         willDelayInterval?.let {
-            require(it in 0..4_294_967_295L) {
+            require(it in 0..UINT32_MAX) {
                 "willDelayInterval must be 0..4294967295, got: $it"
             }
         }
         messageExpiryInterval?.let {
-            require(it in 0..4_294_967_295L) {
+            require(it in 0..UINT32_MAX) {
                 "messageExpiryInterval must be 0..4294967295, got: $it"
             }
         }

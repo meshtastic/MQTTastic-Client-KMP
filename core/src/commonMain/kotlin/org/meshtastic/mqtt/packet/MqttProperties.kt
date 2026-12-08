@@ -86,28 +86,28 @@ internal data class MqttProperties(
 ) {
     init {
         receiveMaximum?.let {
-            require(it in 1..65_535) { "receiveMaximum must be 1..65535, got: $it" }
+            require(it in 1..UINT16_MAX) { "receiveMaximum must be 1..65535, got: $it" }
         }
         topicAliasMaximum?.let {
-            require(it in 0..65_535) { "topicAliasMaximum must be 0..65535, got: $it" }
+            require(it in 0..UINT16_MAX) { "topicAliasMaximum must be 0..65535, got: $it" }
         }
         topicAlias?.let {
-            require(it in 1..65_535) { "topicAlias must be 1..65535, got: $it" }
+            require(it in 1..UINT16_MAX) { "topicAlias must be 1..65535, got: $it" }
         }
         maximumQos?.let {
             require(it == 0 || it == 1) { "maximumQos must be 0 or 1, got: $it" }
         }
         maximumPacketSize?.let {
-            require(it in 1..4_294_967_295L) { "maximumPacketSize must be 1..4294967295, got: $it" }
+            require(it in 1..UINT32_MAX) { "maximumPacketSize must be 1..4294967295, got: $it" }
         }
         sessionExpiryInterval?.let {
-            require(it in 0..4_294_967_295L) { "sessionExpiryInterval must be 0..4294967295, got: $it" }
+            require(it in 0..UINT32_MAX) { "sessionExpiryInterval must be 0..4294967295, got: $it" }
         }
         messageExpiryInterval?.let {
-            require(it in 0..4_294_967_295L) { "messageExpiryInterval must be 0..4294967295, got: $it" }
+            require(it in 0..UINT32_MAX) { "messageExpiryInterval must be 0..4294967295, got: $it" }
         }
         willDelayInterval?.let {
-            require(it in 0..4_294_967_295L) { "willDelayInterval must be 0..4294967295, got: $it" }
+            require(it in 0..UINT32_MAX) { "willDelayInterval must be 0..4294967295, got: $it" }
         }
         subscriptionIdentifier.forEach {
             require(it in 1..VariableByteInt.MAX_VALUE) {
@@ -252,7 +252,7 @@ internal fun decodeProperties(
 
         // Bounds-check: the property value must start within the declared section
         require(pos <= end && pos <= bytes.size) {
-            "Property 0x${propertyId.toString(16)} value overflows section: " +
+            "Property 0x${propertyId.toString(HEX_RADIX)} value overflows section: " +
                 "pos=$pos, end=$end, bodySize=${bytes.size}. Hex: ${bytes.hexDump()}"
         }
 
@@ -263,7 +263,7 @@ internal fun decodeProperties(
 
         if (!isMultiOccurrence) {
             require(seenSingletons.add(propertyId)) {
-                "Duplicate property ID: 0x${propertyId.toString(16)}"
+                "Duplicate property ID: 0x${propertyId.toString(HEX_RADIX)}"
             }
         }
 
@@ -274,8 +274,8 @@ internal fun decodeProperties(
             }
 
             PropertyId.MESSAGE_EXPIRY_INTERVAL -> {
-                messageExpiryInterval = WireFormat.decodeFourByteInt(bytes, pos)
-                pos += 4
+                messageExpiryInterval = WireIntegers.decodeFourByteInt(bytes, pos)
+                pos += FOUR_BYTE_SIZE
             }
 
             PropertyId.CONTENT_TYPE -> {
@@ -303,8 +303,8 @@ internal fun decodeProperties(
             }
 
             PropertyId.SESSION_EXPIRY_INTERVAL -> {
-                sessionExpiryInterval = WireFormat.decodeFourByteInt(bytes, pos)
-                pos += 4
+                sessionExpiryInterval = WireIntegers.decodeFourByteInt(bytes, pos)
+                pos += FOUR_BYTE_SIZE
             }
 
             PropertyId.ASSIGNED_CLIENT_IDENTIFIER -> {
@@ -314,7 +314,7 @@ internal fun decodeProperties(
             }
 
             PropertyId.SERVER_KEEP_ALIVE -> {
-                serverKeepAlive = WireFormat.decodeTwoByteInt(bytes, pos)
+                serverKeepAlive = WireIntegers.decodeTwoByteInt(bytes, pos)
                 pos += 2
             }
 
@@ -336,8 +336,8 @@ internal fun decodeProperties(
             }
 
             PropertyId.WILL_DELAY_INTERVAL -> {
-                willDelayInterval = WireFormat.decodeFourByteInt(bytes, pos)
-                pos += 4
+                willDelayInterval = WireIntegers.decodeFourByteInt(bytes, pos)
+                pos += FOUR_BYTE_SIZE
             }
 
             PropertyId.REQUEST_RESPONSE_INFORMATION -> {
@@ -364,22 +364,22 @@ internal fun decodeProperties(
             }
 
             PropertyId.RECEIVE_MAXIMUM -> {
-                receiveMaximum = WireFormat.decodeTwoByteInt(bytes, pos)
+                receiveMaximum = WireIntegers.decodeTwoByteInt(bytes, pos)
                 pos += 2
             }
 
             PropertyId.TOPIC_ALIAS_MAXIMUM -> {
-                topicAliasMaximum = WireFormat.decodeTwoByteInt(bytes, pos)
+                topicAliasMaximum = WireIntegers.decodeTwoByteInt(bytes, pos)
                 pos += 2
             }
 
             PropertyId.TOPIC_ALIAS -> {
-                topicAlias = WireFormat.decodeTwoByteInt(bytes, pos)
+                topicAlias = WireIntegers.decodeTwoByteInt(bytes, pos)
                 pos += 2
             }
 
             PropertyId.MAXIMUM_QOS -> {
-                maximumQos = bytes[pos].toInt() and 0xFF
+                maximumQos = bytes.u8(pos)
                 pos += 1
             }
 
@@ -395,8 +395,8 @@ internal fun decodeProperties(
             }
 
             PropertyId.MAXIMUM_PACKET_SIZE -> {
-                maximumPacketSize = WireFormat.decodeFourByteInt(bytes, pos)
-                pos += 4
+                maximumPacketSize = WireIntegers.decodeFourByteInt(bytes, pos)
+                pos += FOUR_BYTE_SIZE
             }
 
             PropertyId.WILDCARD_SUBSCRIPTION_AVAILABLE -> {
@@ -415,7 +415,7 @@ internal fun decodeProperties(
             }
 
             else -> {
-                throw IllegalArgumentException("Unknown property ID: 0x${idResult.value.toString(16)}")
+                throw IllegalArgumentException("Unknown property ID: 0x${idResult.value.toString(HEX_RADIX)}")
             }
         }
     }
@@ -459,9 +459,9 @@ private fun decodeBooleanByte(
         "Not enough bytes for boolean at offset $offset " +
             "(bodySize=${bytes.size}). Hex: ${bytes.hexDump()}"
     }
-    val b = bytes[offset].toInt() and 0xFF
+    val b = bytes.u8(offset)
     require(b == 0 || b == 1) {
-        "Malformed boolean value 0x${b.toString(16)} at offset $offset (§1.5.1.4). " +
+        "Malformed boolean value 0x${b.toString(HEX_RADIX)} at offset $offset (§1.5.1.4). " +
             "Hex: ${bytes.hexDump()}"
     }
     return b == 1
@@ -575,12 +575,12 @@ private fun encodeBoolProp(
 private fun encodeTwoByteProp(
     id: Int,
     value: Int,
-): ByteArray = VariableByteInt.encode(id) + WireFormat.encodeTwoByteInt(value)
+): ByteArray = VariableByteInt.encode(id) + WireIntegers.encodeTwoByteInt(value)
 
 private fun encodeFourByteProp(
     id: Int,
     value: Long,
-): ByteArray = VariableByteInt.encode(id) + WireFormat.encodeFourByteInt(value)
+): ByteArray = VariableByteInt.encode(id) + WireIntegers.encodeFourByteInt(value)
 
 private fun encodeStringProp(
     id: Int,

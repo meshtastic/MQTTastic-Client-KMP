@@ -16,6 +16,8 @@
  */
 package org.meshtastic.mqtt
 
+import org.meshtastic.mqtt.packet.UINT16_MAX
+
 /**
  * Abstract byte-level transport for MQTT connections.
  *
@@ -85,7 +87,7 @@ public sealed interface MqttEndpoint {
     ) : MqttEndpoint {
         init {
             require(host.isNotBlank()) { "host must not be blank" }
-            require(port in 1..65_535) { "port must be 1..65535, got: $port" }
+            require(port in 1..UINT16_MAX) { "port must be 1..65535, got: $port" }
         }
     }
 
@@ -112,6 +114,8 @@ public sealed interface MqttEndpoint {
     }
 
     public companion object {
+        private const val SCHEME_SEPARATOR = "://"
+
         /**
          * Parse an MQTT endpoint from a URI string.
          *
@@ -132,11 +136,11 @@ public sealed interface MqttEndpoint {
          * @throws IllegalArgumentException if the URI scheme is unsupported or the format is invalid.
          */
         public fun parse(uri: String): MqttEndpoint {
-            val colonSlashSlash = uri.indexOf("://")
+            val colonSlashSlash = uri.indexOf(SCHEME_SEPARATOR)
             require(colonSlashSlash > 0) { "Invalid MQTT URI — missing scheme: $uri" }
 
             val scheme = uri.substring(0, colonSlashSlash).lowercase()
-            val rest = uri.substring(colonSlashSlash + 3)
+            val rest = uri.substring(colonSlashSlash + SCHEME_SEPARATOR.length)
 
             return when (scheme) {
                 "tcp", "mqtt" -> parseTcp(rest, tls = false, defaultPort = 1883)
