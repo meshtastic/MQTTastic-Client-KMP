@@ -28,16 +28,17 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** The CONNECT/CONNACK handshake (§3.1, §3.2) and what it starts: capabilities, flow control, read loop, keepalive. */
 internal class Handshake(
-    private val transport: MqttTransport,
-    private val config: MqttConfig,
-    private val log: MqttLoggerInternal,
-    private val events: ConnectionEvents,
+    env: ConnectionEnv,
     private val writer: TransportWriter,
     private val capabilities: ServerCapabilities,
     private val flows: OutboundFlows,
     private val inbound: InboundPipeline,
     private val keepAlive: KeepAlive,
 ) {
+    private val transport = env.transport
+    private val config = env.config
+    private val log = env.log
+    private val events = env.events
     private val version = config.protocolVersion
 
     // Tracks the handshake phase so a failure can tell a broker that closed the connection *after*

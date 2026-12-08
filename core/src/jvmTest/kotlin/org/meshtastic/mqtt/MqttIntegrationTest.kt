@@ -18,6 +18,9 @@ package org.meshtastic.mqtt
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
@@ -67,6 +70,8 @@ class MqttIntegrationTest {
             false
         }
 
+    private fun MqttClient.whenConnected(): Flow<ConnectionState> = connectionState.filter { it == ConnectionState.Connected }
+
     private fun skipIfNoBroker(): Boolean {
         val reason =
             when {
@@ -87,11 +92,7 @@ class MqttIntegrationTest {
             val client = createClient()
             try {
                 client.connect(endpoint)
-                withTimeout(5_000) {
-                    while (client.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { client.whenConnected().first() }
                 assertEquals(ConnectionState.Connected, client.connectionState.value)
 
                 client.disconnect()
@@ -110,11 +111,7 @@ class MqttIntegrationTest {
             val client = createClient()
             try {
                 client.connect(endpoint)
-                withTimeout(5_000) {
-                    while (client.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { client.whenConnected().first() }
 
                 // QoS 0 is fire-and-forget — no exception means success
                 client.publish("integration/test/qos0", "hello qos0", QoS.AT_MOST_ONCE)
@@ -138,11 +135,7 @@ class MqttIntegrationTest {
             try {
                 // Connect subscriber and subscribe
                 subscriber.connect(endpoint)
-                withTimeout(5_000) {
-                    while (subscriber.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { subscriber.whenConnected().first() }
                 subscriber.subscribe(topic, QoS.AT_LEAST_ONCE)
                 delay(500) // Allow subscription to propagate
 
@@ -155,11 +148,7 @@ class MqttIntegrationTest {
 
                 // Connect publisher and publish
                 publisher.connect(endpoint)
-                withTimeout(5_000) {
-                    while (publisher.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { publisher.whenConnected().first() }
                 publisher.publish(topic, "hello qos1", QoS.AT_LEAST_ONCE)
 
                 // Wait for message
@@ -188,11 +177,7 @@ class MqttIntegrationTest {
             val publisher = createClient(defaultConfig(clientId = "pub-qos2-${System.nanoTime()}"))
             try {
                 subscriber.connect(endpoint)
-                withTimeout(5_000) {
-                    while (subscriber.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { subscriber.whenConnected().first() }
                 subscriber.subscribe(topic, QoS.EXACTLY_ONCE)
                 delay(500)
 
@@ -203,11 +188,7 @@ class MqttIntegrationTest {
                     }
 
                 publisher.connect(endpoint)
-                withTimeout(5_000) {
-                    while (publisher.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { publisher.whenConnected().first() }
                 publisher.publish(topic, "hello qos2", QoS.EXACTLY_ONCE)
 
                 val msg = withTimeout(5_000) { received.await() }
@@ -234,11 +215,7 @@ class MqttIntegrationTest {
             val client = createClient()
             try {
                 client.connect(endpoint)
-                withTimeout(5_000) {
-                    while (client.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { client.whenConnected().first() }
 
                 // Subscribe — should complete without error
                 client.subscribe(topic, QoS.AT_LEAST_ONCE)
@@ -279,11 +256,7 @@ class MqttIntegrationTest {
             try {
                 // Publish a retained message
                 publisher.connect(endpoint)
-                withTimeout(5_000) {
-                    while (publisher.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { publisher.whenConnected().first() }
                 publisher.publish(topic, "retained-payload", QoS.AT_LEAST_ONCE, retain = true)
                 delay(500)
                 publisher.disconnect()
@@ -295,11 +268,7 @@ class MqttIntegrationTest {
             val subscriber = createClient(defaultConfig(clientId = "sub-retain-${System.nanoTime()}"))
             try {
                 subscriber.connect(endpoint)
-                withTimeout(5_000) {
-                    while (subscriber.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { subscriber.whenConnected().first() }
 
                 val received = CompletableDeferred<MqttMessage>()
                 val collectJob =
@@ -322,11 +291,7 @@ class MqttIntegrationTest {
                 val cleaner = createClient(defaultConfig(clientId = "cleaner-${System.nanoTime()}"))
                 try {
                     cleaner.connect(endpoint)
-                    withTimeout(5_000) {
-                        while (cleaner.connectionState.value != ConnectionState.Connected) {
-                            delay(50)
-                        }
-                    }
+                    withTimeout(5_000) { cleaner.whenConnected().first() }
                     cleaner.publish(
                         MqttMessage(
                             topic = topic,
@@ -355,11 +320,7 @@ class MqttIntegrationTest {
             try {
                 // Subscribe to the will topic
                 subscriber.connect(endpoint)
-                withTimeout(5_000) {
-                    while (subscriber.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { subscriber.whenConnected().first() }
                 subscriber.subscribe(willTopic, QoS.AT_LEAST_ONCE)
                 delay(500)
 
@@ -391,11 +352,7 @@ class MqttIntegrationTest {
                     )
                 try {
                     willClient.connect(endpoint)
-                    withTimeout(5_000) {
-                        while (willClient.connectionState.value != ConnectionState.Connected) {
-                            delay(50)
-                        }
-                    }
+                    withTimeout(5_000) { willClient.whenConnected().first() }
                     // Abort without DISCONNECT — broker publishes the will (§3.1.2.5)
                     willClient.abortConnection()
                 } catch (_: Exception) {
@@ -427,11 +384,7 @@ class MqttIntegrationTest {
             val publisher = createClient(defaultConfig(clientId = "pub-multi-${System.nanoTime()}"))
             try {
                 subscriber.connect(endpoint)
-                withTimeout(5_000) {
-                    while (subscriber.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { subscriber.whenConnected().first() }
                 subscriber.subscribe(topic, QoS.AT_LEAST_ONCE)
                 delay(500)
 
@@ -448,11 +401,7 @@ class MqttIntegrationTest {
                     }
 
                 publisher.connect(endpoint)
-                withTimeout(5_000) {
-                    while (publisher.connectionState.value != ConnectionState.Connected) {
-                        delay(50)
-                    }
-                }
+                withTimeout(5_000) { publisher.whenConnected().first() }
 
                 repeat(messageCount) { i ->
                     publisher.publish(topic, "message-$i", QoS.AT_LEAST_ONCE)

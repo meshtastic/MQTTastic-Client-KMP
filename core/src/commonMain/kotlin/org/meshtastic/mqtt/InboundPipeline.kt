@@ -16,7 +16,6 @@
  */
 package org.meshtastic.mqtt
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -42,17 +41,18 @@ import org.meshtastic.mqtt.packet.hexDump
 
 /** Reads packets from the transport and dispatches each to its handler. */
 internal class InboundPipeline(
-    private val scope: CoroutineScope,
-    private val transport: MqttTransport,
-    private val config: MqttConfig,
-    private val log: MqttLoggerInternal,
-    private val events: ConnectionEvents,
+    env: ConnectionEnv,
     private val acks: AckTracker,
     private val publishes: InboundPublishes,
     private val writer: TransportWriter,
     private val keepAlive: KeepAlive,
     private val fatal: FatalErrorHandler,
 ) {
+    private val scope = env.scope
+    private val transport = env.transport
+    private val config = env.config
+    private val log = env.log
+    private val events = env.events
     private val version = config.protocolVersion
 
     /** Start the background coroutine that continuously reads and dispatches incoming packets. */

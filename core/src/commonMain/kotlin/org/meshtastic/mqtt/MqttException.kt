@@ -213,3 +213,24 @@ internal fun MqttConnectionException.toConnectException(): MqttException =
             toMqttException()
         }
     }
+
+/**
+ * Map a failure on an established connection to the public [MqttException] an operation throws.
+ *
+ * The internal exception is not chained as the cause: its own cause and reason code are carried
+ * over, and the internal type is not part of the public API.
+ */
+internal fun MqttConnectionException.toOperationException(): MqttException =
+    if (reasonCode == ReasonCode.PROTOCOL_ERROR) {
+        MqttException.ProtocolError(
+            reasonCode = reasonCode,
+            message = message ?: "Protocol error",
+            cause = cause,
+        )
+    } else {
+        MqttException.ConnectionLost(
+            reasonCode = reasonCode,
+            message = message ?: "Connection lost",
+            cause = cause,
+        )
+    }

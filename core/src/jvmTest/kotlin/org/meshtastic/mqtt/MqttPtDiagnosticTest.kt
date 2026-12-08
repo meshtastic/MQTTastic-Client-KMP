@@ -17,6 +17,9 @@
 package org.meshtastic.mqtt
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -127,22 +130,51 @@ class MqttPtDiagnosticTest {
             ),
         )
 
-    private suspend fun MqttClient.awaitConnected() {
-        withTimeout(15.seconds) {
-            while (connectionState.value != ConnectionState.Connected) {
-                delay(50)
+    private fun MqttClient.whenConnected(): Flow<ConnectionState> = connectionState.filter { it == ConnectionState.Connected }
+
+    /** Publish [count] QoS 1 messages to [topic], two seconds apart, and describe each outcome as `OK(i)` or `FAIL(i)`. */
+    private suspend fun MqttClient.publishDiagnostics(
+        topic: String,
+        count: Int,
+    ): List<String> {
+        val results = mutableListOf<String>()
+        repeat(count) { i ->
+            val payload = "diag-packet-$i-${System.currentTimeMillis()}"
+            try {
+                val result =
+                    publish(
+                        MqttMessage(
+                            topic = topic,
+                            payload = payload.encodeToByteArray(),
+                            qos = QoS.AT_LEAST_ONCE,
+                            retain = false,
+                        ),
+                    )
+                results += "OK($i): reasonCode=$result"
+                println("  ✓ Publish $i OK (reason=$result, state=${connectionState.value})")
+            } catch (e: Exception) {
+                val detail =
+                    "${e::class.simpleName}: ${e.message}" +
+                        (e.cause?.let { " [caused by ${it::class.simpleName}: ${it.message}]" } ?: "")
+                results += "FAIL($i): $detail"
+                println("  ✗ Publish $i FAILED: $detail")
+                println("    State: ${connectionState.value}")
             }
+
+            // 2s delay between publishes (realistic mesh packet interval)
+            delay(2000)
         }
+        return results
     }
 
     private fun printSummary(
-        successCount: Int,
         messageCount: Int,
-        failCount: Int,
         incomingCount: Int,
         stateTransitions: List<String>,
         publishResults: List<String>,
     ) {
+        val successCount = publishResults.count { it.startsWith("OK") }
+        val failCount = publishResults.size - successCount
         println("\n" + "═".repeat(60))
         println("SUMMARY")
         println("═".repeat(60))
@@ -154,6 +186,10 @@ class MqttPtDiagnosticTest {
         println()
         stateTransitions.forEachIndexed { idx, s -> println("  state[$idx]: $s") }
     }
+
+    private fun describe(msg: MqttMessage): String =
+        "topic=${msg.topic}, qos=${msg.qos}, payloadSize=${msg.payload.size}, retain=${msg.retain}"
+            .also { println("  ▶ INCOMING MESSAGE: $it") }
 
     private fun describe(state: ConnectionState): String =
         when (state) {
@@ -205,19 +241,8 @@ class MqttPtDiagnosticTest {
             val publishResults = mutableListOf<String>()
 
             try {
-                // Background: collect messages (mirrors Android's launch { messages.collect })
-                val msgJob =
-                    launch {
-                        client.messages.collect { msg ->
-                            val summary =
-                                "topic=${msg.topic}, qos=${msg.qos}, " +
-                                    "payloadSize=${msg.payload.size}, retain=${msg.retain}"
-                            receivedMessages += summary
-                            println("  ▶ INCOMING MESSAGE: $summary")
-                        }
-                    }
-
-                // Background: observe connection state (mirrors Android's state collector)
+                // Background collectors mirror Android's message and connection-state observers
+                val msgJob = launch { client.messages.collect { receivedMessages += describe(it) } }
                 val stateJob =
                     launch {
                         client.connectionState.collect { state ->
@@ -230,7 +255,7 @@ class MqttPtDiagnosticTest {
                 // Step 1: Connect
                 println("\n═══ STEP 1: Connecting to $endpoint ═══")
                 client.connect(endpoint)
-                client.awaitConnected()
+                withTimeout(15.seconds) { client.whenConnected().first() }
                 println("  ✓ Connected")
 
                 // Step 2: Subscribe (like Android does immediately after connect)
@@ -249,48 +274,19 @@ class MqttPtDiagnosticTest {
                 val messageCount = 10
                 println("\n═══ STEP 4: Publishing $messageCount messages to $publishTopic ═══")
 
-                var successCount = 0
-                var failCount = 0
-                repeat(messageCount) { i ->
-                    val payload = "diag-packet-$i-${System.currentTimeMillis()}"
-                    try {
-                        val result =
-                            client.publish(
-                                MqttMessage(
-                                    topic = publishTopic,
-                                    payload = payload.encodeToByteArray(),
-                                    qos = QoS.AT_LEAST_ONCE,
-                                    retain = false,
-                                ),
-                            )
-                        successCount++
-                        publishResults += "OK($i): reasonCode=$result"
-                        println("  ✓ Publish $i OK (reason=$result, state=${client.connectionState.value})")
-                    } catch (e: Exception) {
-                        failCount++
-                        val detail =
-                            "${e::class.simpleName}: ${e.message}" +
-                                (e.cause?.let { " [caused by ${it::class.simpleName}: ${it.message}]" } ?: "")
-                        publishResults += "FAIL($i): $detail"
-                        println("  ✗ Publish $i FAILED: $detail")
-                        println("    State: ${client.connectionState.value}")
-                    }
-
-                    // 2s delay between publishes (realistic mesh packet interval)
-                    delay(2000)
-                }
+                publishResults += client.publishDiagnostics(publishTopic, messageCount)
 
                 // Step 5: Wait for any late-arriving messages or reconnect cycles
                 println("\n═══ STEP 5: Waiting 5s for late traffic / reconnect ═══")
                 delay(5000)
 
                 // Summary
-                printSummary(successCount, messageCount, failCount, receivedMessages.size, stateTransitions, publishResults)
+                printSummary(messageCount, receivedMessages.size, stateTransitions, publishResults)
 
                 // Assert all publishes succeeded
                 assertEquals(
                     messageCount,
-                    successCount,
+                    publishResults.count { it.startsWith("OK") },
                     "All $messageCount publishes should succeed. " +
                         "Failures: ${publishResults.filter { it.startsWith("FAIL") }}",
                 )
@@ -353,7 +349,7 @@ class MqttPtDiagnosticTest {
 
                 println("Connecting...")
                 client.connect(endpoint)
-                client.awaitConnected()
+                withTimeout(15.seconds) { client.whenConnected().first() }
 
                 // Subscribe to real mesh topics with wildcards
                 val subs = meshtasticSubscriptions()

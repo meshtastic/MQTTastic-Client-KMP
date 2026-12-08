@@ -76,6 +76,7 @@ internal class MqttConnection(
     private val version: MqttProtocolVersion = config.protocolVersion
 
     private val events = ConnectionEvents()
+    private val env = ConnectionEnv(scope, transport, config, log, events)
     private val capabilities = ServerCapabilities(log)
     private val writer = TransportWriter(transport, version, capabilities, log, timeSource)
     private val acks = AckTracker()
@@ -85,18 +86,14 @@ internal class MqttConnection(
     private val keepAlive = KeepAlive(scope, transport, writer, fatal, log, timeSource)
     private val inbound =
         InboundPipeline(
-            scope,
-            transport,
-            config,
-            log,
-            events,
+            env,
             acks,
             InboundPublishes(events, acks, aliases, writer, log),
             writer,
             keepAlive,
             fatal,
         )
-    private val handshake = Handshake(transport, config, log, events, writer, capabilities, flows, inbound, keepAlive)
+    private val handshake = Handshake(env, writer, capabilities, flows, inbound, keepAlive)
 
     /** Observable connection state. */
     val connectionState: StateFlow<ConnectionState> = events.state.asStateFlow()

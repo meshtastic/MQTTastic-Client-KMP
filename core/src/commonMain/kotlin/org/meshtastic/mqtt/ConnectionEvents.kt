@@ -16,9 +16,19 @@
  */
 package org.meshtastic.mqtt
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+
+/** What every collaborator of one connection shares: its coroutine scope, transport, configuration, log and events. */
+internal class ConnectionEnv(
+    val scope: CoroutineScope,
+    val transport: MqttTransport,
+    val config: MqttConfig,
+    val log: MqttLoggerInternal,
+    val events: ConnectionEvents,
+)
 
 /** The observable outputs of one connection: its state and the flows its read loop feeds. */
 internal class ConnectionEvents {
