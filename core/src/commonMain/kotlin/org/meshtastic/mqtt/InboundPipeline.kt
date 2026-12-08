@@ -17,8 +17,10 @@
 package org.meshtastic.mqtt
 
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.io.bytestring.ByteString
 import org.meshtastic.mqtt.packet.Auth
 import org.meshtastic.mqtt.packet.ConnAck
@@ -189,15 +191,18 @@ internal class InboundPipeline(
             log.warn(CONNECTION_LOG_TAG) { "Received DISCONNECT from broker: reasonCode=${packet.reasonCode}" }
             announceRedirect(packet)
             writer.shutdown()
-            acks.failAll()
-            events.state.value =
-                ConnectionState.Disconnected(
-                    reason =
-                        MqttException.ConnectionLost(
-                            reasonCode = packet.reasonCode,
-                            message = "Server initiated disconnect (${packet.reasonCode})",
-                        ),
-                )
+            // shutdown cancels this read-loop job; the cleanup must still run.
+            withContext(NonCancellable) {
+                acks.failAll()
+                events.state.value =
+                    ConnectionState.Disconnected(
+                        reason =
+                            MqttException.ConnectionLost(
+                                reasonCode = packet.reasonCode,
+                                message = "Server initiated disconnect (${packet.reasonCode})",
+                            ),
+                    )
+            }
         }
     }
 
