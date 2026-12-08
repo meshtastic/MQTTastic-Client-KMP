@@ -50,7 +50,16 @@ internal class OutboundFlows(
      * transport error as its cause. A packet over the server's Maximum Packet Size stays an [IllegalArgumentException].
      */
     private suspend fun sendOperation(packet: MqttPacket) {
-        val failure = runCatching { writer.send(packet) }.exceptionOrNull() ?: return
+        val failure =
+            try {
+                writer.send(packet)
+                return
+            } catch (
+                // MqttTransport documents no exceptions: any send failure on an operation is a lost connection.
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                e
+            }
         throw when (failure) {
             is CancellationException, is IllegalArgumentException -> {
                 failure
