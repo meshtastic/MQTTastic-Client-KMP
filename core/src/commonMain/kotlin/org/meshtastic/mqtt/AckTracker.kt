@@ -101,11 +101,11 @@ internal suspend inline fun <reified T : MqttPacket> awaitAck(
         withTimeoutOrNull(MqttConnection.ACK_TIMEOUT_MS) { deferred.await() }
             ?: throw MqttConnectionException(
                 ReasonCode.UNSPECIFIED_ERROR,
-                "Timed out waiting for  for packetId= after ${MqttConnection.ACK_TIMEOUT_MS}ms",
+                "Timed out waiting for $expected for packetId=$packetId after ${MqttConnection.ACK_TIMEOUT_MS}ms",
             )
     return packet as? T
         ?: throw MqttConnectionException(
             ReasonCode.PROTOCOL_ERROR,
-            "Expected  for packetId=",
+            "Expected $expected for packetId=$packetId",
         )
 }

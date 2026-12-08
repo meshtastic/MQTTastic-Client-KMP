@@ -175,16 +175,9 @@ internal class Reconnector(
 
     /** connectInternal already published the connection, so a failed resubscribe must close it before the retry. */
     private suspend fun resubscribeOrDiscard() {
-        try {
-            resubscribe()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (
-            e: Exception,
-        ) {
-            session.discardFailedAttempt()
-            throw e
-        }
+        val failure = runCatching { resubscribe() }.exceptionOrNull() ?: return
+        if (failure !is CancellationException) session.discardFailedAttempt()
+        throw failure
     }
 
     /**

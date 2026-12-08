@@ -105,16 +105,8 @@ internal class ClientSession(
                 connectWithRedirect(endpoint, redirectsRemaining = MAX_REDIRECTS)
             }
         } catch (e: MqttConnectionException) {
-            throw failConnect(e)
+            throw events.failConnect(e)
         }
-    }
-
-    /** Record the failed connect as the client state and return the public exception for it. */
-    private fun failConnect(error: MqttConnectionException): MqttException {
-        val failure = error.toConnectException()
-        // Forwarding hasn't started yet (connection==null on failure), so we own the state.
-        events.state.value = ConnectionState.Disconnected(reason = failure)
-        return failure
     }
 
     suspend fun disconnect() {
@@ -263,6 +255,14 @@ internal class ClientSession(
             }
         }
     }
+}
+
+/** Record the failed connect as the client state and return the public exception for it. */
+private fun ConnectionEvents.failConnect(error: MqttConnectionException): MqttException {
+    val failure = error.toConnectException()
+    // Forwarding hasn't started yet (connection==null on failure), so we own the state.
+    state.value = ConnectionState.Disconnected(reason = failure)
+    return failure
 }
 
 /**
