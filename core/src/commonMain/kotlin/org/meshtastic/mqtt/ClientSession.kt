@@ -105,16 +105,8 @@ internal class ClientSession(
                 connectWithRedirect(endpoint, redirectsRemaining = MAX_REDIRECTS)
             }
         } catch (e: MqttConnectionException) {
-            throw failConnect(e)
+            throw events.failConnect(e)
         }
-    }
-
-    /** Record the failed connect as the client state and return the public exception for it. */
-    private fun failConnect(error: MqttConnectionException): MqttException {
-        val failure = error.toConnectException()
-        // Forwarding hasn't started yet (connection==null on failure), so we own the state.
-        events.state.value = ConnectionState.Disconnected(reason = failure)
-        return failure
     }
 
     suspend fun disconnect() {
@@ -155,6 +147,25 @@ internal class ClientSession(
             forwarder.stop()
             connection = null
             events.state.value = ConnectionState.Disconnected.Idle
+        }
+    }
+
+    /**
+     * Close the connection a failed reconnect attempt published, without touching the reconnector.
+     * The caller holds [connectionMutex] and the reconnect loop stays in charge of the next attempt.
+     */
+    suspend fun discardFailedAttempt() {
+        forwarder.stop()
+        try {
+            connection?.disconnect()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            _: Exception,
+        ) {
+            // Best-effort - the transport may already be closed
+        } finally {
+            connection = null
         }
     }
 
@@ -244,6 +255,14 @@ internal class ClientSession(
             }
         }
     }
+}
+
+/** Record the failed connect as the client state and return the public exception for it. */
+private fun ConnectionEvents.failConnect(error: MqttConnectionException): MqttException {
+    val failure = error.toConnectException()
+    // Forwarding hasn't started yet (connection==null on failure), so we own the state.
+    state.value = ConnectionState.Disconnected(reason = failure)
+    return failure
 }
 
 /**

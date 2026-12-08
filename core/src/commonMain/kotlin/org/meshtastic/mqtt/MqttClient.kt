@@ -325,6 +325,8 @@ public class MqttClient
          * tell an unusable configuration from a bad network and pick a retry policy accordingly.
          *
          * @param endpoint Broker endpoint (TCP or WebSocket).
+         * @throws IllegalStateException if the client has been closed, or no [MqttTransportFactory] is
+         *   configured.
          * @throws MqttException.ConnectionRejected if the broker answered with a CONNACK carrying
          *   an error reason code — including an unsupported protocol version that could not be
          *   renegotiated. Retrying the same configuration will fail the same way.
@@ -354,7 +356,8 @@ public class MqttClient
          * @param message The message to publish, including topic, payload, QoS, and properties.
          * @throws IllegalStateException if not connected.
          * @throws IllegalArgumentException if the topic name is invalid.
-         * @throws MqttException.ConnectionLost on publish failure (QoS 1/2 only).
+         * @throws MqttException.ConnectionLost if the transport fails while sending or, for QoS 1/2, the
+         *   acknowledgement does not arrive in time or the connection is lost while waiting for it.
          */
         @Throws(
             IllegalStateException::class,
@@ -436,6 +439,8 @@ public class MqttClient
          * @param retainHandling Controls when retained messages are sent (§3.8.3.1).
          * @throws IllegalArgumentException if the topic filter is invalid (§4.7).
          * @throws IllegalStateException if not connected.
+         * @throws MqttException.ConnectionLost if the transport fails while sending or the acknowledgement
+         *   does not arrive in time.
          */
         @Throws(
             IllegalArgumentException::class,
@@ -476,6 +481,8 @@ public class MqttClient
          * @param topicFilters Map of topic filter to maximum QoS level.
          * @throws IllegalArgumentException if any topic filter is invalid (§4.7).
          * @throws IllegalStateException if not connected.
+         * @throws MqttException.ConnectionLost if the transport fails while sending or the acknowledgement
+         *   does not arrive in time.
          */
         @Throws(
             IllegalArgumentException::class,
@@ -506,6 +513,8 @@ public class MqttClient
          * @param subscriptions List of [Subscription] objects with per-topic options.
          * @throws IllegalArgumentException if any topic filter is invalid (§4.7).
          * @throws IllegalStateException if not connected.
+         * @throws MqttException.ConnectionLost if the transport fails while sending or the acknowledgement
+         *   does not arrive in time.
          */
         @Throws(
             IllegalArgumentException::class,
@@ -528,6 +537,8 @@ public class MqttClient
          *
          * @param topicFilters The topic filters to unsubscribe from.
          * @throws IllegalStateException if not connected.
+         * @throws MqttException.ConnectionLost if the transport fails while sending or the acknowledgement
+         *   does not arrive in time.
          */
         @Throws(IllegalStateException::class, MqttException::class, kotlin.coroutines.cancellation.CancellationException::class)
         public suspend fun unsubscribe(vararg topicFilters: String) {

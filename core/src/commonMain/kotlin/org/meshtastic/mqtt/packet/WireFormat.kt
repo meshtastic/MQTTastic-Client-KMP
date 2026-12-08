@@ -16,6 +16,12 @@
  */
 package org.meshtastic.mqtt.packet
 
+/** Ill-formed UTF-8 is a Malformed Packet (§1.5.4), never a cue to try another packet layout. */
+internal class IllFormedUtf8Exception(
+    message: String,
+    cause: Throwable,
+) : IllegalArgumentException(message, cause)
+
 /**
  * Wire format encoding/decoding helpers for MQTT 5.0 strings, binary data and string pairs (§1.5);
  * integers live in [WireIntegers].
@@ -43,7 +49,12 @@ internal object WireFormat {
         require(start + length <= bytes.size) {
             "Not enough bytes for UTF-8 string data: need $length at offset $start"
         }
-        val str = bytes.decodeToString(start, start + length)
+        val str =
+            try {
+                bytes.decodeToString(start, start + length, throwOnInvalidSequence = true)
+            } catch (e: CharacterCodingException) {
+                throw IllFormedUtf8Exception("UTF-8 string is not well-formed UTF-8 (§1.5.4)", e)
+            }
         requireValidMqttUtf8(str)
         return str to (TWO_BYTE_SIZE + length)
     }

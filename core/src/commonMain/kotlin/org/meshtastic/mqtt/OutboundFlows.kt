@@ -16,6 +16,7 @@
  */
 package org.meshtastic.mqtt
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Semaphore
 import org.meshtastic.mqtt.packet.MqttPacket
@@ -44,6 +45,32 @@ internal class OutboundFlows(
     /** Flow control — limits concurrent in-flight QoS 1/2 publishes to the server's Receive Maximum (§3.3.4). */
     var inflightSemaphore: Semaphore? = null
 
+    /**
+     * Send one packet of a client operation, mapping a transport failure to [MqttConnectionException] with the
+     * transport error as its cause. A packet over the server's Maximum Packet Size stays an [IllegalArgumentException].
+     */
+    private suspend fun sendOperation(packet: MqttPacket) {
+        val failure =
+            try {
+                writer.send(packet)
+                return
+            } catch (
+                // MqttTransport documents no exceptions: any send failure on an operation is a lost connection.
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                e
+            }
+        throw when (failure) {
+            is CancellationException, is IllegalArgumentException -> {
+                failure
+            }
+
+            else -> {
+                MqttConnectionException(ReasonCode.UNSPECIFIED_ERROR, "Failed to send ${packet.packetType}: ${failure.message}", failure)
+            }
+        }
+    }
+
     /** Release every packet ID, after a caller-initiated clean-start reset. */
     suspend fun resetPacketIds() {
         packetIdAllocator.reset()
@@ -58,7 +85,7 @@ internal class OutboundFlows(
         when (message.qos) {
             QoS.AT_MOST_ONCE -> {
                 log.debug(CONNECTION_LOG_TAG) { "Sending PUBLISH QoS 0 to '${message.topic}'" }
-                writer.send(
+                sendOperation(
                     Publish(
                         topicName = resolvedTopic,
                         payload = message.payload.toByteArray(),
@@ -95,7 +122,7 @@ internal class OutboundFlows(
 
             try {
                 log.debug(CONNECTION_LOG_TAG) { "QoS 1 PUBLISH packetId=$packetId to '$resolvedTopic'" }
-                writer.send(
+                sendOperation(
                     Publish(
                         topicName = resolvedTopic,
                         payload = message.payload.toByteArray(),
@@ -132,7 +159,7 @@ internal class OutboundFlows(
 
             try {
                 log.debug(CONNECTION_LOG_TAG) { "QoS 2 PUBLISH packetId=$packetId to '$resolvedTopic'" }
-                writer.send(
+                sendOperation(
                     Publish(
                         topicName = resolvedTopic,
                         payload = message.payload.toByteArray(),
@@ -169,7 +196,7 @@ internal class OutboundFlows(
         val pubCompDeferred = CompletableDeferred<MqttPacket>()
         acks.register(packetId, pubCompDeferred)
         log.debug(CONNECTION_LOG_TAG) { "QoS 2 sending PUBREL packetId=$packetId" }
-        writer.send(PubRel(packetIdentifier = packetId))
+        sendOperation(PubRel(packetIdentifier = packetId))
 
         val pubComp = awaitAck<PubComp>(pubCompDeferred, packetId, "PUBCOMP")
         log.debug(CONNECTION_LOG_TAG) { "QoS 2 received PUBCOMP packetId=$packetId reasonCode=${pubComp.reasonCode}" }
@@ -189,7 +216,7 @@ internal class OutboundFlows(
             log.debug(CONNECTION_LOG_TAG) {
                 "Sending SUBSCRIBE packetId=$packetId filters=${subscriptions.map { it.topicFilter }}"
             }
-            writer.send(
+            sendOperation(
                 Subscribe(
                     packetIdentifier = packetId,
                     subscriptions = subscriptions,
@@ -217,7 +244,7 @@ internal class OutboundFlows(
 
         try {
             log.debug(CONNECTION_LOG_TAG) { "Sending UNSUBSCRIBE packetId=$packetId filters=$topicFilters" }
-            writer.send(
+            sendOperation(
                 Unsubscribe(
                     packetIdentifier = packetId,
                     topicFilters = topicFilters,

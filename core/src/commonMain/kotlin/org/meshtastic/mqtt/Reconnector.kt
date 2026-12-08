@@ -152,7 +152,7 @@ internal class Reconnector(
                     val proceed = !session.intentionalDisconnect
                     if (proceed) {
                         session.connectInternal(endpoint)
-                        resubscribe()
+                        resubscribeOrDiscard()
                     }
                     proceed
                 }
@@ -172,6 +172,22 @@ internal class Reconnector(
         ) {
             ReconnectOutcome.Failed(e.toMqttException(), e)
         }
+
+    /** connectInternal already published the connection, so a failed resubscribe must close it before the retry. */
+    private suspend fun resubscribeOrDiscard() {
+        val failure =
+            try {
+                resubscribe()
+                return
+            } catch (
+                // Whatever fails the resubscribe, the half-open connection is closed before the attempt is retried.
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                e
+            }
+        if (failure !is CancellationException) session.discardFailedAttempt()
+        throw failure
+    }
 
     /**
      * Replay the granted subscriptions after a reconnect.
