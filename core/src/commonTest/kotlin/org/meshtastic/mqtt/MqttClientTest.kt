@@ -17,9 +17,11 @@
 package org.meshtastic.mqtt
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
@@ -694,7 +696,7 @@ class MqttClientTest {
             transport.onConnect = {
                 transport.enqueuePacket(ConnAck(reasonCode = ReasonCode.SUCCESS))
                 transport.enqueuePacket(
-                    SubAck(packetIdentifier = 2, reasonCodes = listOf(ReasonCode.GRANTED_QOS_1)),
+                    SubAck(packetIdentifier = 1, reasonCodes = listOf(ReasonCode.GRANTED_QOS_1)),
                 )
             }
 
@@ -710,6 +712,13 @@ class MqttClientTest {
 
             assertEquals(ConnectionState.Connected, client.connectionState.value)
 
+            // The reconnect re-sent the subscription on the new connection and was acknowledged without
+            // running out the ack timeout.
+            val subscribes = transport.decodeSentPackets().filterIsInstance<Subscribe>()
+            assertEquals(2, subscribes.size, "SUBSCRIBE should be sent once per connection")
+            assertEquals(listOf("test/topic"), subscribes.last().subscriptions.map { it.topicFilter })
+            assertTrue(testScheduler.currentTime < MqttConnection.ACK_TIMEOUT_MS, "SUBACK should have matched")
+
             // Verify reconnect sent a new CONNECT
             val connectPackets = transport.decodeSentPackets().filterIsInstance<Connect>()
             assertTrue(
@@ -718,6 +727,112 @@ class MqttClientTest {
             )
 
             transport.onConnect = null
+            client.close()
+            advanceUntilIdle()
+        }
+
+    // Regression: a resubscribe whose SUBACK never arrives left the client Connected with no
+    // subscriptions (the timeout was swallowed) and the half-open connection leaked on the next attempt.
+    @Test
+    fun reconnectRetriesAndClosesTheConnectionWhenResubscribeGetsNoSuback() =
+        runTest {
+            val transport = FakeTransport()
+            val client = connectedClient(transport, defaultConfig(autoReconnect = true), scope = this)
+            client.connect(endpoint)
+            runCurrent()
+            transport.enqueuePacket(SubAck(packetIdentifier = 1, reasonCodes = listOf(ReasonCode.GRANTED_QOS_1)))
+            client.subscribe("test/topic", QoS.AT_LEAST_ONCE)
+            val received = mutableListOf<MqttMessage>()
+            val collector = launch { client.messages.collect { received += it } }
+            runCurrent()
+
+            transport.onConnect = { transport.enqueuePacket(ConnAck(reasonCode = ReasonCode.SUCCESS)) }
+            transport.receiveError = RuntimeException("Connection reset")
+            transport.enqueuePacket(PingResp)
+            runCurrent()
+            val closesAfterLoss = transport.closeCount
+
+            // Reconnect (base delay 100ms) is accepted but its SUBSCRIBE is never answered.
+            advanceTimeBy(150)
+            runCurrent()
+            assertEquals(2, transport.decodeSentPackets().filterIsInstance<Subscribe>().size)
+            advanceTimeBy(MqttConnection.ACK_TIMEOUT_MS)
+            runCurrent()
+            assertEquals(closesAfterLoss + 1, transport.closeCount, "the half-open connection must be closed")
+
+            // The retry connects again and, answered this time, replays the subscription.
+            transport.onConnect = {
+                transport.enqueuePacket(ConnAck(reasonCode = ReasonCode.SUCCESS))
+                transport.enqueuePacket(SubAck(packetIdentifier = 1, reasonCodes = listOf(ReasonCode.GRANTED_QOS_1)))
+            }
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(ConnectionState.Connected, client.connectionState.value)
+            assertEquals(3, transport.decodeSentPackets().filterIsInstance<Connect>().size)
+            assertEquals(3, transport.decodeSentPackets().filterIsInstance<Subscribe>().size)
+
+            transport.enqueuePacket(
+                Publish(
+                    topicName = "test/topic",
+                    payload = "x".encodeToByteArray(),
+                    qos = QoS.AT_MOST_ONCE,
+                    properties = MqttProperties.EMPTY,
+                ),
+            )
+            runCurrent()
+            assertEquals(listOf("test/topic"), received.map { it.topic })
+
+            collector.cancel()
+            transport.onConnect = null
+            client.close()
+            advanceUntilIdle()
+        }
+
+    // Regression: an ack timeout escaped publish as TimeoutCancellationException, which ends the caller's
+    // coroutine as if cancelled, instead of the documented MqttException.ConnectionLost.
+    @Test
+    fun publishWithoutPubackThrowsConnectionLost() =
+        runTest {
+            val transport = FakeTransport()
+            val client = connectedClient(transport, scope = this)
+            client.connect(endpoint)
+            runCurrent()
+
+            val outcome =
+                async {
+                    runCatching { client.publish(MqttMessage(topic = "t", payload = "x".encodeToByteArray(), qos = QoS.AT_LEAST_ONCE)) }
+                }
+            advanceTimeBy(MqttConnection.ACK_TIMEOUT_MS + 1)
+            runCurrent()
+
+            assertIs<MqttException.ConnectionLost>(outcome.await().exceptionOrNull())
+            client.close()
+            advanceUntilIdle()
+        }
+
+    // Regression: a transport failure while sending an operation's packet reached the caller raw instead of
+    // as the documented MqttException.ConnectionLost.
+    @Test
+    fun transportSendFailureOnOperationsThrowsConnectionLostWithCause() =
+        runTest {
+            val transport = FakeTransport()
+            val client = connectedClient(transport, scope = this)
+            client.connect(endpoint)
+            runCurrent()
+            val brokenPipe = RuntimeException("Broken pipe")
+            transport.sendError = brokenPipe
+
+            val failures =
+                listOf(
+                    assertFailsWith<MqttException.ConnectionLost> {
+                        client.publish(MqttMessage(topic = "t", payload = "x".encodeToByteArray(), qos = QoS.AT_LEAST_ONCE))
+                    },
+                    assertFailsWith<MqttException.ConnectionLost> { client.subscribe("t") },
+                    assertFailsWith<MqttException.ConnectionLost> { client.unsubscribe("t") },
+                )
+            failures.forEach { assertTrue(it.cause === brokenPipe) }
+
+            transport.sendError = null
             client.close()
             advanceUntilIdle()
         }
