@@ -611,6 +611,17 @@ class MqttEncoderDecoderTest {
         }
     }
 
+    // Regression: malformed UTF-8 in a topic was replaced with U+FFFD and delivered; §1.5.4 makes it a Malformed Packet,
+    // while a literal U+FFFD (EF BF BD) is well-formed.
+    @Test
+    fun publishTopicWithIllFormedUtf8IsRejectedButEncodedReplacementCharIsAccepted() {
+        val illFormed = byteArrayOf(0x30, 0x04, 0x00, 0x01, 0xFF.toByte(), 0x00)
+        assertFailsWith<IllegalArgumentException> { decodePacket(illFormed) }
+
+        val replacementChar = byteArrayOf(0x30, 0x06, 0x00, 0x03, 0xEF.toByte(), 0xBF.toByte(), 0xBD.toByte(), 0x00)
+        assertEquals("�", (decodePacket(replacementChar) as Publish).topicName)
+    }
+
     @Test
     fun invalidFlagsThrows() {
         // CONNACK (type 2) with wrong flags (0x01 instead of 0x00)

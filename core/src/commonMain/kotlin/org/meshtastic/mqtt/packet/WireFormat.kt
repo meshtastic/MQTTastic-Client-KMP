@@ -43,7 +43,12 @@ internal object WireFormat {
         require(start + length <= bytes.size) {
             "Not enough bytes for UTF-8 string data: need $length at offset $start"
         }
-        val str = bytes.decodeToString(start, start + length)
+        val str =
+            try {
+                bytes.decodeToString(start, start + length, throwOnInvalidSequence = true)
+            } catch (e: CharacterCodingException) {
+                throw IllegalArgumentException("UTF-8 string is not well-formed UTF-8 (§1.5.4)", e)
+            }
         requireValidMqttUtf8(str)
         return str to (TWO_BYTE_SIZE + length)
     }
