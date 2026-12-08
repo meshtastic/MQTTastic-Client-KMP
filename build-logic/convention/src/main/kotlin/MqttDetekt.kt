@@ -20,6 +20,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.register
+import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.gradle.kotlin.dsl.withType
 
 /**
@@ -33,6 +34,7 @@ import org.gradle.kotlin.dsl.withType
  */
 fun Project.wireDetektIntoCheck() {
     pluginManager.withPlugin("io.gitlab.arturbosch.detekt") {
+        registerUnreadSourceSetDetekt()
         val detektAll =
             tasks.register("detektAll") {
                 group = "verification"
@@ -41,6 +43,32 @@ fun Project.wireDetektIntoCheck() {
                 dependsOn(tasks.withType<Detekt>().matching { it.name != "detekt" })
             }
         tasks.named("check") { dependsOn(detektAll) }
+    }
+}
+
+/**
+ * Source sets the plugin's per-compilation tasks never read: `commonTest` is a shared set that no
+ * test compilation owns (`detektJvmTest` only sees `jvmTest`), and `mingwMain` is empty in the
+ * `detektMingwX64Main` task on any host that cannot compile the mingw target.
+ */
+private val unreadSourceSets = mapOf("commonTest" to "detektMetadataCommonTest", "mingwMain" to "detektMingwMain")
+
+private fun Project.registerUnreadSourceSetDetekt() {
+    pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+        val detekt = extensions.getByType(DetektExtension::class.java)
+        val sourceSets = extensions.getByType(KotlinMultiplatformExtension::class.java).sourceSets
+        unreadSourceSets.forEach { (sourceSetName, taskName) ->
+            val sourceSet = sourceSets.findByName(sourceSetName) ?: return@forEach
+            tasks.register<Detekt>(taskName) {
+                description = "Runs detekt over the $sourceSetName source set."
+                setSource(sourceSet.kotlin.sourceDirectories)
+                include("**/*.kt", "**/*.kts")
+                exclude("**/build/**")
+                buildUponDefaultConfig = detekt.buildUponDefaultConfig
+                config.setFrom(detekt.config)
+                parallel = detekt.parallel
+            }
+        }
     }
 }
 
