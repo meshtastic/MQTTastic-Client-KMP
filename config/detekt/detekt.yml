@@ -4,7 +4,18 @@
 build:
   maxIssues: 0
 
+complexity:
+  CyclomaticComplexMethod:
+    # The codecs dispatch with exhaustive `when` over the sealed packet hierarchy (ADR-0003): one simple branch per
+    # packet type, reason code or property ID is a table, not branching logic.
+    ignoreSimpleWhenEntries: true
+
 style:
+  MagicNumber:
+    # A number that initializes a named property or enum entry is named: reason codes, property IDs and packet
+    # types carry the value the MQTT specification assigns them. Literals inside expressions are still flagged.
+    ignorePropertyDeclaration: true
+    ignoreEnums: true
   MaxLineLength:
     # Matches the ktlint_official limit applied via Spotless.
     maxLineLength: 140
