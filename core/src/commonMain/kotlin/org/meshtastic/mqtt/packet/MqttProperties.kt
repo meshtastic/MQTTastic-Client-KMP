@@ -467,7 +467,6 @@ private fun decodeBooleanByte(
     return b == 1
 }
 
-@Suppress("CyclomaticComplexMethod")
 private fun MqttProperties.encodePropertyBody(): ByteArray {
     val parts = mutableListOf<ByteArray>()
 

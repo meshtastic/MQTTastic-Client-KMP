@@ -114,13 +114,13 @@ public class TcpTransport(
                             rawSocket
                         }
                     } catch (
-                        @Suppress("TooGenericExceptionCaught") e: Exception,
+                        e: Exception,
                     ) {
                         // TLS handshake failed — close the raw socket before re-throwing
                         try {
                             rawSocket.close()
                         } catch (
-                            @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                            _: Exception,
                         ) {
                             // best-effort
                         }
@@ -131,20 +131,20 @@ public class TcpTransport(
                 readChannel = socket!!.openReadChannel()
                 writeChannel = socket!!.openWriteChannel(autoFlush = false)
             } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
+                e: Exception,
             ) {
                 // Any failure (TCP connect, TLS handshake, channel setup) — close selector to prevent leaks
                 try {
                     socket?.close()
                 } catch (
-                    @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                    _: Exception,
                 ) {
                     // best-effort
                 }
                 try {
                     tlsJob?.cancel()
                 } catch (
-                    @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                    _: Exception,
                 ) {
                     // best-effort
                 }
@@ -251,7 +251,7 @@ public class TcpTransport(
             try {
                 tlsJob?.cancel()
             } catch (
-                @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                _: Exception,
             ) {
                 // best-effort
             }

@@ -121,16 +121,12 @@ import org.meshtastic.mqtt.QoS
 
 // -- Theme: Material3 Expressive with Meshtastic-inspired palette --
 
-@Suppress("MagicNumber")
 private val MeshGreen = Color(0xFF67EA94)
 
-@Suppress("MagicNumber")
 private val MeshGreenDark = Color(0xFF2E7D4A)
 
-@Suppress("MagicNumber")
 private val MeshWarning = Color(0xFFFFB74D)
 
-@Suppress("MagicNumber")
 private val MeshDarkColors = darkColorScheme(
     primary = MeshGreen,
     onPrimary = Color(0xFF003919),
@@ -676,7 +672,6 @@ private fun MessagesList(
 
 // -- Message rows --
 
-@Suppress("LongMethod")
 @Composable
 private fun MessageRow(msg: DisplayMessage, showRaw: Boolean) {
     val meshInfo = msg.meshtastic
@@ -841,18 +836,18 @@ private fun formatElapsed(mark: kotlin.time.TimeMark): String {
 }
 
 private object PortnumColors {
-    @Suppress("MagicNumber") val ENCRYPTED = Color(0xFF6B7280)
-    @Suppress("MagicNumber") val TEXT_MESSAGE = Color(0xFF60A5FA)
-    @Suppress("MagicNumber") val POSITION = Color(0xFF34D399)
-    @Suppress("MagicNumber") val NODEINFO = Color(0xFFA78BFA)
-    @Suppress("MagicNumber") val TELEMETRY = Color(0xFFFBBF24)
-    @Suppress("MagicNumber") val ROUTING = Color(0xFF9CA3AF)
-    @Suppress("MagicNumber") val ADMIN = Color(0xFFF87171)
-    @Suppress("MagicNumber") val TRACEROUTE = Color(0xFF2DD4BF)
-    @Suppress("MagicNumber") val NEIGHBORINFO = Color(0xFFC084FC)
-    @Suppress("MagicNumber") val MAP_REPORT = Color(0xFF4ADE80)
-    @Suppress("MagicNumber") val STORE_FORWARD = Color(0xFFFB923C)
-    @Suppress("MagicNumber") val DEFAULT = Color(0xFF9CA3AF)
+    val ENCRYPTED = Color(0xFF6B7280)
+    val TEXT_MESSAGE = Color(0xFF60A5FA)
+    val POSITION = Color(0xFF34D399)
+    val NODEINFO = Color(0xFFA78BFA)
+    val TELEMETRY = Color(0xFFFBBF24)
+    val ROUTING = Color(0xFF9CA3AF)
+    val ADMIN = Color(0xFFF87171)
+    val TRACEROUTE = Color(0xFF2DD4BF)
+    val NEIGHBORINFO = Color(0xFFC084FC)
+    val MAP_REPORT = Color(0xFF4ADE80)
+    val STORE_FORWARD = Color(0xFFFB923C)
+    val DEFAULT = Color(0xFF9CA3AF)
 }
 
 private fun portnumColor(info: MeshtasticInfo): Color {

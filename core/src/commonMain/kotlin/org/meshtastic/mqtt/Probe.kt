@@ -175,7 +175,6 @@ private class ProbeAttempt(
  * error, and is translated into [ProbeResult.Timeout], which carries the timeout budget instead
  * of the exception.
  */
-@Suppress("SwallowedException")
 private suspend fun runProbeAttempt(
     config: MqttConfig,
     createTransport: () -> MqttTransport,
@@ -188,7 +187,7 @@ private suspend fun runProbeAttempt(
         } catch (e: CancellationException) {
             throw e
         } catch (
-            @Suppress("TooGenericExceptionCaught") e: Throwable,
+            e: Throwable,
         ) {
             return ProbeAttempt(
                 classifyProbeFailure(e, fallbackTimeoutMs = timeoutMs),
@@ -218,7 +217,7 @@ private suspend fun runProbeAttempt(
             closedBeforeConnAck = e.closedBeforeConnAck,
         )
     } catch (
-        @Suppress("TooGenericExceptionCaught") e: Throwable,
+        e: Throwable,
     ) {
         ProbeAttempt(classifyProbeFailure(e, fallbackTimeoutMs = timeoutMs), closedBeforeConnAck = false)
     } finally {
@@ -237,7 +236,6 @@ private suspend fun runProbeAttempt(
  * [ProbeResult] subclass, using the cause chain and class name to keep classification
  * KMP-friendly (no `java.*` / `android.*` references).
  */
-@Suppress("ReturnCount")
 internal fun classifyProbeFailure(
     error: Throwable,
     fallbackTimeoutMs: Long,

@@ -100,7 +100,6 @@ public data class AuthChallenge(
  * @param config Client configuration mapping to CONNECT packet fields (§3.1).
  * @param scope Coroutine scope for background jobs (read loop, keepalive).
  */
-@Suppress("TooManyFunctions", "LargeClass")
 internal class MqttConnection(
     private val transport: MqttTransport,
     private val config: MqttConfig,
@@ -203,7 +202,6 @@ internal class MqttConnection(
      * @return The CONNACK packet from the broker.
      * @throws MqttConnectionException if the broker rejects the connection.
      */
-    @Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth", "ThrowsCount")
     suspend fun connect(endpoint: MqttEndpoint): ConnAck {
         _connectionState.value = ConnectionState.Connecting
 
@@ -337,7 +335,7 @@ internal class MqttConnection(
             withContext(NonCancellable) { abandonHandshake() }
             throw e // Preserve structured concurrency — do not wrap cancellation
         } catch (
-            @Suppress("TooGenericExceptionCaught") e: Exception,
+            e: Exception,
         ) {
             log.error(TAG, throwable = e) { "Connection failed: ${e.message}" }
             abandonHandshake()
@@ -361,7 +359,7 @@ internal class MqttConnection(
         try {
             shutdownTransport()
         } catch (
-            @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+            _: Exception,
         ) {
             // Best-effort transport close on handshake failure
         }
@@ -554,7 +552,6 @@ internal class MqttConnection(
      * @param properties Optional MQTT 5.0 properties for the SUBSCRIBE packet.
      * @return The SUBACK packet from the broker.
      */
-    @Suppress("LongMethod")
     suspend fun subscribe(
         subscriptions: List<Subscription>,
         properties: MqttProperties = MqttProperties.EMPTY,
@@ -893,11 +890,11 @@ internal class MqttConnection(
                         handlePacket(packet)
                     }
                 } catch (
-                    @Suppress("SwallowedException") _: kotlin.coroutines.cancellation.CancellationException,
+                    _: kotlin.coroutines.cancellation.CancellationException,
                 ) {
                     // Job was cancelled — expected during disconnect
                 } catch (
-                    @Suppress("TooGenericExceptionCaught") e: Exception,
+                    e: Exception,
                 ) {
                     if (isActive) {
                         log.error(TAG, throwable = e) { "Read loop error: ${e.message}" }
@@ -937,7 +934,7 @@ internal class MqttConnection(
                 disconnect = if (version.supportsProperties) Disconnect(reasonCode = effectiveReasonCode) else null,
             )
         } catch (
-            @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+            _: Exception,
         ) {
             // Best-effort teardown — the transport may already be broken
         }
@@ -970,7 +967,6 @@ internal class MqttConnection(
      * One `when` branch per inbound packet type (§3): the dispatch table itself is the length and
      * the complexity, hence the suppressions.
      */
-    @Suppress("CyclomaticComplexMethod", "LongMethod")
     private suspend fun handlePacket(packet: MqttPacket) {
         when (packet) {
             is PubAck -> {
@@ -1212,11 +1208,11 @@ internal class MqttConnection(
                         }
                     }
                 } catch (
-                    @Suppress("SwallowedException") _: kotlin.coroutines.cancellation.CancellationException,
+                    _: kotlin.coroutines.cancellation.CancellationException,
                 ) {
                     // Job was cancelled — expected during disconnect
                 } catch (
-                    @Suppress("TooGenericExceptionCaught") e: Exception,
+                    e: Exception,
                 ) {
                     if (isActive) {
                         log.error(TAG, throwable = e) { "Keepalive error: ${e.message}" }
@@ -1284,7 +1280,7 @@ internal class MqttConnection(
                         // abandoned write and the close are sequential on one writer.
                         withTimeoutOrNull(WRITER_QUIESCE_TIMEOUT_MS) { sendPacketLocked(disconnect) }
                     } catch (
-                        @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                        _: Exception,
                     ) {
                         // Best-effort DISCONNECT — the transport may already be broken
                     }
@@ -1321,7 +1317,6 @@ internal class MqttConnection(
     }
 
     /** Build a CONNECT packet from [config] per §3.1. */
-    @Suppress("CyclomaticComplexMethod")
     private fun buildConnectPacket(): Connect {
         val connectProperties =
             if (version.supportsProperties) {

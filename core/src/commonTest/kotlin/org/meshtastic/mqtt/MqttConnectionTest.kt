@@ -55,7 +55,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("LargeClass")
 class MqttConnectionTest {
     private val endpoint = MqttEndpoint.Tcp("localhost", 1883)
 

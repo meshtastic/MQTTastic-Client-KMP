@@ -36,7 +36,6 @@ internal sealed interface MqttPacket {
 // --- §3.1 CONNECT ---
 
 /** CONNECT packet — client requests a connection to the server (§3.1). */
-@Suppress("LongParameterList")
 internal data class Connect(
     val protocolName: String = "MQTT",
     val protocolLevel: Int = 5,

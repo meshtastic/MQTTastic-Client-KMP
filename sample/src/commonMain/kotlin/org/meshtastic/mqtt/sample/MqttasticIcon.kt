@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
  * Canvas: 108×108. Diamond vertices at (54,9)/(99,54)/(54,99)/(9,54) with 8-unit rounded
  * corners. The embedded M uses the flattened 100×55 logomark paths scaled to 0.55 and centered.
  */
-@Suppress("MagicNumber")
 internal val MqttasticIcon: ImageVector = ImageVector.Builder(
     name = "MqttasticIcon",
     defaultWidth = 108.dp,

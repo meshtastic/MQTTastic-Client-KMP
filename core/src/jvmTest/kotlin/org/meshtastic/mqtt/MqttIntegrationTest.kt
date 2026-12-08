@@ -36,7 +36,6 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Tests skip gracefully when no broker is available.
  */
-@Suppress("TooManyFunctions")
 class MqttIntegrationTest {
     private val brokerHost = System.getenv("MQTT_BROKER_HOST") ?: "localhost"
     private val brokerPort = System.getenv("MQTT_BROKER_PORT")?.toIntOrNull() ?: 1883

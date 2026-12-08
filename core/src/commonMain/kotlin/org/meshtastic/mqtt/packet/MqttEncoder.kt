@@ -29,7 +29,6 @@ import org.meshtastic.mqtt.ReasonCode
  * @param version The MQTT protocol version to encode for. Determines whether properties,
  *   reason codes, and 5.0-only packets are included.
  */
-@Suppress("CyclomaticComplexMethod")
 internal fun MqttPacket.encode(version: MqttProtocolVersion = MqttProtocolVersion.V5_0): ByteArray {
     val (flags, variableHeaderAndPayload) =
         when (this) {

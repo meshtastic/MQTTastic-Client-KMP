@@ -29,7 +29,6 @@ import org.meshtastic.mqtt.RetainHandling
  *   and reason codes are expected in the packet body.
  * @throws IllegalArgumentException if the packet is malformed or unrecognized.
  */
-@Suppress("CyclomaticComplexMethod")
 internal fun decodePacket(
     bytes: ByteArray,
     version: MqttProtocolVersion = MqttProtocolVersion.V5_0,
@@ -85,7 +84,6 @@ internal fun decodePacket(
 
 // --- §3.1 CONNECT ---
 
-@Suppress("CyclomaticComplexMethod")
 private fun decodeConnect(
     body: ByteArray,
     version: MqttProtocolVersion,
@@ -575,7 +573,6 @@ private fun decodePropertiesSection(
  * properties section — this handles brokers that accept a v5 CONNECT but respond with
  * 3.1.1-style packets (no properties section in SUBACK/UNSUBACK/etc.).
  */
-@Suppress("SwallowedException")
 private fun tryDecodePropertiesSection(
     bytes: ByteArray,
     offset: Int,

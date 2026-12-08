@@ -280,7 +280,6 @@ public data class MqttConfig(
      * Set only the properties you want to customize.
      */
     @MqttDsl
-    @Suppress("TooManyFunctions")
     public class Builder {
         /** MQTT protocol version for this connection. Defaults to MQTT 5.0. */
         public var protocolVersion: MqttProtocolVersion = MqttProtocolVersion.V5_0

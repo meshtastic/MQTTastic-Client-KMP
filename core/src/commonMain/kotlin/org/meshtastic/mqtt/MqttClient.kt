@@ -237,7 +237,6 @@ import kotlin.concurrent.Volatile
  * @see MqttEndpoint
  * @see MqttMessage
  */
-@Suppress("TooManyFunctions")
 public class MqttClient
     public constructor(
         private val config: MqttConfig,
@@ -379,7 +378,6 @@ public class MqttClient
          * the cause, because [toConnectException] carries over its reason code, message, server
          * reference and its own cause, and the internal type is not part of the public API.
          */
-        @Suppress("SwallowedException")
         @Throws(MqttException::class, kotlin.coroutines.cancellation.CancellationException::class)
         public suspend fun connect(endpoint: MqttEndpoint) {
             try {
@@ -393,7 +391,7 @@ public class MqttClient
                         } catch (e: CancellationException) {
                             throw e
                         } catch (
-                            @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                            _: Exception,
                         ) {
                             // Best-effort close of old connection
                         } finally {
@@ -433,7 +431,7 @@ public class MqttClient
                 } catch (e: CancellationException) {
                     throw e
                 } catch (
-                    @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                    _: Exception,
                 ) {
                     // Best-effort disconnect — transport may already be closed
                 } finally {
@@ -674,7 +672,7 @@ public class MqttClient
                 } catch (e: CancellationException) {
                     throw e
                 } catch (
-                    @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                    _: Exception,
                 ) {
                     // Best-effort disconnect during close
                 } finally {
@@ -706,7 +704,7 @@ public class MqttClient
                 } catch (e: CancellationException) {
                     throw e
                 } catch (
-                    @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                    _: Exception,
                 ) {
                     // Best-effort abort
                 } finally {
@@ -723,7 +721,6 @@ public class MqttClient
         // One linear sequence: negotiate the protocol version, build the connection, connect,
         // then fall back to 3.1.1 on an unsupported-version CONNACK. Splitting the fallback out
         // would separate it from the state it has to unwind.
-        @Suppress("LongMethod", "NestedBlockDepth")
         private suspend fun connectInternal(endpoint: MqttEndpoint) {
             val effectiveVersion = negotiatedProtocolVersion
             val effectiveConfig =
@@ -770,7 +767,7 @@ public class MqttClient
                     try {
                         transport.close()
                     } catch (
-                        @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                        _: Exception,
                     ) {
                         // Best-effort close
                     }
@@ -780,12 +777,11 @@ public class MqttClient
                     try {
                         fallbackConn.connect(endpoint)
                     } catch (
-                        @Suppress("TooGenericExceptionCaught") fallbackError: Exception,
+                        fallbackError: Exception,
                     ) {
                         try {
                             fallbackTransport.close()
                         } catch (
-                            @Suppress("TooGenericExceptionCaught", "SwallowedException")
                             _: Exception,
                         ) {
                             // Best-effort close
@@ -830,7 +826,7 @@ public class MqttClient
                         try {
                             parseServerReference(ref, endpoint)
                         } catch (
-                            @Suppress("SwallowedException") parseErr: IllegalArgumentException,
+                            parseErr: IllegalArgumentException,
                         ) {
                             log.error(TAG) { "Failed to parse server reference '$ref': ${parseErr.message}" }
                             throw e
@@ -898,7 +894,6 @@ public class MqttClient
 
         // The backoff loop, its attempt bookkeeping, and the resubscribe-on-success step form a
         // single retry policy; the length is the loop body, not branching complexity.
-        @Suppress("LongMethod")
         private suspend fun startReconnect() {
             connectionMutex.withLock {
                 if (reconnectJob?.isActive == true) return
@@ -940,11 +935,11 @@ public class MqttClient
                                 reconnectJob = null
                                 return@launch
                             } catch (
-                                @Suppress("SwallowedException") _: CancellationException,
+                                _: CancellationException,
                             ) {
                                 return@launch
                             } catch (
-                                @Suppress("TooGenericExceptionCaught") e: Exception,
+                                e: Exception,
                             ) {
                                 attempts++
                                 lastError = e.toMqttException()
@@ -1072,7 +1067,6 @@ public class MqttClient
          * its own cause and reason code are carried over, and the internal type is not part of
          * the public API.
          */
-        @Suppress("SwallowedException")
         private suspend inline fun wrapConnectionErrors(block: () -> Unit) {
             try {
                 block()
@@ -1104,7 +1098,7 @@ public class MqttClient
                 try {
                     parseServerReference(redirect.serverReference, currentEp)
                 } catch (
-                    @Suppress("SwallowedException") e: IllegalArgumentException,
+                    e: IllegalArgumentException,
                 ) {
                     log.error(TAG) { "Failed to parse redirect reference '${redirect.serverReference}': ${e.message}" }
                     return
