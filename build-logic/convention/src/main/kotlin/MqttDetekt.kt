@@ -67,6 +67,12 @@ private fun Project.registerUnreadSourceSetDetekt() {
                 buildUponDefaultConfig = detekt.buildUponDefaultConfig
                 config.setFrom(detekt.config)
                 parallel = detekt.parallel
+                val reportsDir = layout.buildDirectory.dir("reports/detekt")
+                reports.xml.outputLocation.set(reportsDir.map { it.file("$sourceSetName.xml") })
+                reports.html.outputLocation.set(reportsDir.map { it.file("$sourceSetName.html") })
+                reports.txt.outputLocation.set(reportsDir.map { it.file("$sourceSetName.txt") })
+                reports.sarif.outputLocation.set(reportsDir.map { it.file("$sourceSetName.sarif") })
+                reports.md.outputLocation.set(reportsDir.map { it.file("$sourceSetName.md") })
             }
         }
     }
