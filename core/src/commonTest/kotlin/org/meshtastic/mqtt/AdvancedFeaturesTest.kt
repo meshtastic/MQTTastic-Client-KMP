@@ -39,17 +39,14 @@ class AdvancedFeaturesTest {
     private val endpoint = MqttEndpoint.Tcp("localhost", 1883)
 
     private fun defaultConfig(
-        keepAliveSeconds: Int = 0,
-        cleanStart: Boolean = true,
-        clientId: String = "test-client",
         topicAliasMaximum: Int = 0,
         useOutboundTopicAliases: Boolean = false,
         authenticationMethod: String? = null,
     ): MqttConfig =
         MqttConfig(
-            clientId = clientId,
-            keepAliveSeconds = keepAliveSeconds,
-            cleanStart = cleanStart,
+            clientId = "test-client",
+            keepAliveSeconds = 0,
+            cleanStart = true,
             topicAliasMaximum = topicAliasMaximum,
             useOutboundTopicAliases = useOutboundTopicAliases,
             authenticationMethod = authenticationMethod,
