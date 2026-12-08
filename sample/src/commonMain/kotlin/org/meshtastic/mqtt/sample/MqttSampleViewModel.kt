@@ -20,6 +20,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
 import org.meshtastic.mqtt.ConnectionState
 import org.meshtastic.mqtt.MqttClient
 import org.meshtastic.mqtt.MqttEndpoint
+import org.meshtastic.mqtt.MqttException
 import org.meshtastic.mqtt.MqttLogLevel
 import org.meshtastic.mqtt.MqttLogger
 import org.meshtastic.mqtt.MqttMessage
@@ -118,58 +120,8 @@ class MqttSampleViewModel : ViewModel() {
         private const val MAX_MESSAGES = 100
     }
 
-    // -- Text-field / toggle updaters --
-
-    fun updateBrokerUri(value: String) {
-        _state.update { it.copy(brokerUri = value) }
-    }
-
-    fun updateClientId(value: String) {
-        _state.update { it.copy(clientId = value) }
-    }
-
-    fun updateUsername(value: String) {
-        _state.update { it.copy(username = value) }
-    }
-
-    fun updatePassword(value: String) {
-        _state.update { it.copy(password = value) }
-    }
-
-    fun updateSubscribeTopic(value: String) {
-        _state.update { it.copy(subscribeTopic = value) }
-    }
-
-    fun updateSubscribeQos(value: QoS) {
-        _state.update { it.copy(subscribeQos = value) }
-    }
-
-    fun updatePublishTopic(value: String) {
-        _state.update { it.copy(publishTopic = value) }
-    }
-
-    fun updatePublishMessage(value: String) {
-        _state.update { it.copy(publishMessage = value) }
-    }
-
-    fun updatePublishQos(value: QoS) {
-        _state.update { it.copy(publishQos = value) }
-    }
-
-    fun updatePublishRetain(value: Boolean) {
-        _state.update { it.copy(publishRetain = value) }
-    }
-
-    fun dismissError() {
-        _state.update { it.copy(error = null) }
-    }
-
-    fun clearMessages() {
-        _state.update { it.copy(receivedMessages = emptyList(), totalMessageCount = 0) }
-    }
-
-    fun toggleRawPayload() {
-        _state.update { it.copy(showRawPayload = !it.showRawPayload) }
+    fun updateState(transform: (MqttSampleState) -> MqttSampleState) {
+        _state.update(transform)
     }
 
     // -- MQTT operations --
@@ -202,7 +154,7 @@ class MqttSampleViewModel : ViewModel() {
                 messagesJob?.cancel()
                 messagesJob = viewModelScope.launch(exceptionHandler) {
                     newClient.messages.collect { msg ->
-                        val display = decodeMessage(msg)
+                        val display = msg.toDisplayMessage(nextMessageId++)
                         _state.update { current ->
                             val updated = current.receivedMessages + display
                             current.copy(
@@ -222,8 +174,14 @@ class MqttSampleViewModel : ViewModel() {
                         it.copy(activeSubscriptions = it.activeSubscriptions + s.subscribeTopic)
                     }
                 }
-            } catch (e: Exception) {
-                _state.update { it.copy(error = e.message ?: "Connection failed") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IllegalArgumentException) {
+                reportError(e, "Connection failed")
+            } catch (e: IllegalStateException) {
+                reportError(e, "Connection failed")
+            } catch (e: MqttException) {
+                reportError(e, "Connection failed")
             }
         }
     }
@@ -242,8 +200,10 @@ class MqttSampleViewModel : ViewModel() {
                         activeSubscriptions = emptySet(),
                     )
                 }
-            } catch (e: Exception) {
-                _state.update { it.copy(error = e.message ?: "Disconnect failed") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: MqttException) {
+                reportError(e, "Disconnect failed")
             }
         }
     }
@@ -260,8 +220,14 @@ class MqttSampleViewModel : ViewModel() {
                 _state.update {
                     it.copy(activeSubscriptions = it.activeSubscriptions + s.subscribeTopic)
                 }
-            } catch (e: Exception) {
-                _state.update { it.copy(error = e.message ?: "Subscribe failed") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IllegalArgumentException) {
+                reportError(e, "Subscribe failed")
+            } catch (e: IllegalStateException) {
+                reportError(e, "Subscribe failed")
+            } catch (e: MqttException) {
+                reportError(e, "Subscribe failed")
             }
         }
     }
@@ -273,8 +239,12 @@ class MqttSampleViewModel : ViewModel() {
                 _state.update {
                     it.copy(activeSubscriptions = it.activeSubscriptions - topic)
                 }
-            } catch (e: Exception) {
-                _state.update { it.copy(error = e.message ?: "Unsubscribe failed") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IllegalStateException) {
+                reportError(e, "Unsubscribe failed")
+            } catch (e: MqttException) {
+                reportError(e, "Unsubscribe failed")
             }
         }
     }
@@ -293,77 +263,20 @@ class MqttSampleViewModel : ViewModel() {
                     qos = s.publishQos,
                     retain = s.publishRetain,
                 )
-            } catch (e: Exception) {
-                _state.update { it.copy(error = e.message ?: "Publish failed") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IllegalArgumentException) {
+                reportError(e, "Publish failed")
+            } catch (e: IllegalStateException) {
+                reportError(e, "Publish failed")
+            } catch (e: MqttException) {
+                reportError(e, "Publish failed")
             }
         }
     }
 
-    private fun decodeMessage(msg: MqttMessage): DisplayMessage {
-        val rawUtf8 = msg.payloadAsString()
-        val meshtastic = try {
-            decodeMeshtastic(msg)
-        } catch (_: Exception) {
-            null
-        }
-        return DisplayMessage(
-            id = nextMessageId++,
-            topic = msg.topic,
-            payload = meshtastic?.let { formatMeshtastic(it) } ?: rawUtf8,
-            rawUtf8 = rawUtf8,
-            receivedAt = kotlin.time.TimeSource.Monotonic.markNow(),
-            qos = msg.qos,
-            retained = msg.retain,
-            meshtastic = meshtastic,
-        )
-    }
-
-    private fun decodeMeshtastic(msg: MqttMessage): MeshtasticInfo? {
-        val bytes = msg.payload.toByteArray()
-        if (bytes.isEmpty()) return null
-
-        val envelope = ServiceEnvelope.ADAPTER.decode(bytes)
-        val packet = envelope.packet ?: return null
-
-        val isEncrypted = packet.encrypted.let { it != null && it.size > 0 }
-        val decoded = packet.decoded
-
-        val portnum = decoded?.portnum?.takeIf { it != PortNum.UNKNOWN_APP }
-        val payloadText = if (portnum == PortNum.TEXT_MESSAGE_APP && decoded != null) {
-            decoded.payload.utf8()
-        } else {
-            null
-        }
-
-        return MeshtasticInfo(
-            gatewayId = envelope.gateway_id,
-            channelId = envelope.channel_id,
-            from = "!${formatNodeId(packet.from)}",
-            to = "!${formatNodeId(packet.to)}",
-            packetId = "0x${packet.id.toUInt().toString(radix = 16)}",
-            portnum = portnum?.name,
-            payloadText = payloadText,
-            hopLimit = packet.hop_limit,
-            rxSnr = packet.rx_snr,
-            rxRssi = packet.rx_rssi,
-            isEncrypted = isEncrypted,
-        )
-    }
-
-    private fun formatNodeId(nodeNum: Int): String =
-        nodeNum.toUInt().toString(radix = 16).padStart(length = 8, padChar = '0')
-
-    private fun formatMeshtastic(info: MeshtasticInfo): String = buildString {
-        append("${info.from} → ${info.to}")
-        if (info.isEncrypted) {
-            append(" [encrypted]")
-        } else if (info.portnum != null) {
-            append(" [${info.portnum}]")
-            if (info.payloadText != null) {
-                append(": ${info.payloadText}")
-            }
-        }
-        append(" via ${info.gatewayId}")
+    private fun reportError(e: Exception, fallback: String) {
+        _state.update { it.copy(error = e.message ?: fallback) }
     }
 
     override fun onCleared() {
