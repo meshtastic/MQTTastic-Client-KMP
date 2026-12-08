@@ -41,7 +41,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-@Suppress("LargeClass")
 class MqttEncoderDecoderTest {
     // ===== CONNECT (§3.1) =====
 

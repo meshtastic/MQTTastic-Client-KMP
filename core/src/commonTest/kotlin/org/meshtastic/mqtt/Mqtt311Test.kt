@@ -63,7 +63,6 @@ import kotlin.test.assertTrue
  * - Config validation for 3.1.1-incompatible options
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("LargeClass")
 class Mqtt311Test {
     private val v311 = MqttProtocolVersion.V3_1_1
     private val endpoint = MqttEndpoint.Tcp("localhost", 1883)

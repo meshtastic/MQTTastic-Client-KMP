@@ -16,6 +16,7 @@
  */
 package org.meshtastic.mqtt.packet
 
+import org.meshtastic.mqtt.MqttProtocolVersion
 import org.meshtastic.mqtt.QoS
 import org.meshtastic.mqtt.ReasonCode
 import org.meshtastic.mqtt.RetainHandling
@@ -36,7 +37,6 @@ internal sealed interface MqttPacket {
 // --- §3.1 CONNECT ---
 
 /** CONNECT packet — client requests a connection to the server (§3.1). */
-@Suppress("LongParameterList")
 internal data class Connect(
     val protocolName: String = "MQTT",
     val protocolLevel: Int = 5,
@@ -55,29 +55,30 @@ internal data class Connect(
     override val packetType: PacketType get() = PacketType.CONNECT
 
     init {
-        require(protocolLevel in intArrayOf(4, 5)) {
+        require(MqttProtocolVersion.entries.any { it.protocolLevel == protocolLevel }) {
             "Unsupported protocol level: $protocolLevel (must be 4 for MQTT 3.1.1 or 5 for MQTT 5.0)"
         }
-        require(keepAliveSeconds in 0..65535) { "keepAliveSeconds must be 0..65535" }
+        require(keepAliveSeconds in 0..UINT16_MAX) { "keepAliveSeconds must be 0..65535" }
     }
 
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is Connect) return false
-        return protocolName == other.protocolName &&
+    override fun equals(other: Any?): Boolean = this === other || (other is Connect && sameSession(other) && sameWill(other))
+
+    private fun sameSession(other: Connect): Boolean =
+        protocolName == other.protocolName &&
             protocolLevel == other.protocolLevel &&
             cleanStart == other.cleanStart &&
             keepAliveSeconds == other.keepAliveSeconds &&
             clientId == other.clientId &&
-            willTopic == other.willTopic &&
-            willPayload.contentEqualsNullable(other.willPayload) &&
-            willQos == other.willQos &&
-            willRetain == other.willRetain &&
-            willProperties == other.willProperties &&
             username == other.username &&
             password.contentEqualsNullable(other.password) &&
             properties == other.properties
-    }
+
+    private fun sameWill(other: Connect): Boolean =
+        willTopic == other.willTopic &&
+            willPayload.contentEqualsNullable(other.willPayload) &&
+            willQos == other.willQos &&
+            willRetain == other.willRetain &&
+            willProperties == other.willProperties
 
     override fun hashCode(): Int {
         var result = protocolName.hashCode()
@@ -127,7 +128,7 @@ internal data class Publish(
             requireNotNull(packetIdentifier) {
                 "packetIdentifier is required for QoS ${qos.value}"
             }
-            require(packetIdentifier in 1..65535) {
+            require(packetIdentifier in 1..UINT16_MAX) {
                 "packetIdentifier must be 1..65535"
             }
         }
@@ -168,7 +169,7 @@ internal data class PubAck(
     override val packetType: PacketType get() = PacketType.PUBACK
 
     init {
-        require(packetIdentifier in 1..65535) { "packetIdentifier must be 1..65535" }
+        require(packetIdentifier in 1..UINT16_MAX) { "packetIdentifier must be 1..65535" }
     }
 }
 
@@ -183,7 +184,7 @@ internal data class PubRec(
     override val packetType: PacketType get() = PacketType.PUBREC
 
     init {
-        require(packetIdentifier in 1..65535) { "packetIdentifier must be 1..65535" }
+        require(packetIdentifier in 1..UINT16_MAX) { "packetIdentifier must be 1..65535" }
     }
 }
 
@@ -198,7 +199,7 @@ internal data class PubRel(
     override val packetType: PacketType get() = PacketType.PUBREL
 
     init {
-        require(packetIdentifier in 1..65535) { "packetIdentifier must be 1..65535" }
+        require(packetIdentifier in 1..UINT16_MAX) { "packetIdentifier must be 1..65535" }
     }
 }
 
@@ -213,7 +214,7 @@ internal data class PubComp(
     override val packetType: PacketType get() = PacketType.PUBCOMP
 
     init {
-        require(packetIdentifier in 1..65535) { "packetIdentifier must be 1..65535" }
+        require(packetIdentifier in 1..UINT16_MAX) { "packetIdentifier must be 1..65535" }
     }
 }
 
@@ -245,7 +246,7 @@ internal data class Subscribe(
     override val packetType: PacketType get() = PacketType.SUBSCRIBE
 
     init {
-        require(packetIdentifier in 1..65535) { "packetIdentifier must be 1..65535" }
+        require(packetIdentifier in 1..UINT16_MAX) { "packetIdentifier must be 1..65535" }
         require(subscriptions.isNotEmpty()) { "subscriptions must not be empty" }
     }
 }
@@ -261,7 +262,7 @@ internal data class SubAck(
     override val packetType: PacketType get() = PacketType.SUBACK
 
     init {
-        require(packetIdentifier in 1..65535) { "packetIdentifier must be 1..65535" }
+        require(packetIdentifier in 1..UINT16_MAX) { "packetIdentifier must be 1..65535" }
         require(reasonCodes.isNotEmpty()) { "reasonCodes must not be empty" }
     }
 }
@@ -277,7 +278,7 @@ internal data class Unsubscribe(
     override val packetType: PacketType get() = PacketType.UNSUBSCRIBE
 
     init {
-        require(packetIdentifier in 1..65535) { "packetIdentifier must be 1..65535" }
+        require(packetIdentifier in 1..UINT16_MAX) { "packetIdentifier must be 1..65535" }
         require(topicFilters.isNotEmpty()) { "topicFilters must not be empty" }
     }
 }
@@ -293,7 +294,7 @@ internal data class UnsubAck(
     override val packetType: PacketType get() = PacketType.UNSUBACK
 
     init {
-        require(packetIdentifier in 1..65535) { "packetIdentifier must be 1..65535" }
+        require(packetIdentifier in 1..UINT16_MAX) { "packetIdentifier must be 1..65535" }
         require(reasonCodes.isNotEmpty()) { "reasonCodes must not be empty" }
     }
 }

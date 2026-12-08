@@ -299,7 +299,6 @@ class MqttSampleViewModel : ViewModel() {
         }
     }
 
-    @Suppress("TooGenericExceptionCaught")
     private fun decodeMessage(msg: MqttMessage): DisplayMessage {
         val rawUtf8 = msg.payloadAsString()
         val meshtastic = try {

@@ -41,14 +41,9 @@ public enum class MqttProtocolVersion(
     public companion object {
         /** Look up version by protocol level byte. */
         public fun fromProtocolLevel(level: Int): MqttProtocolVersion =
-            when (level) {
-                4 -> V3_1_1
-
-                5 -> V5_0
-
-                else -> throw IllegalArgumentException(
+            entries.firstOrNull { it.protocolLevel == level }
+                ?: throw IllegalArgumentException(
                     "Unsupported MQTT protocol level: $level (supported: 4 for 3.1.1, 5 for 5.0)",
                 )
-            }
     }
 }

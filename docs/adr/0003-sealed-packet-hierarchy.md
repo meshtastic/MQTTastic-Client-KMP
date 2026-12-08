@@ -43,8 +43,8 @@ on each subclass.
 **Negative**
 - Free-function codecs mean the encoder/decoder files are large (hundreds of
   lines each). Mitigation: they are organised by packet type with clear
-  section comments, and `detekt`'s cyclomatic-complexity rule is
-  explicitly suppressed on the `when` dispatch.
+  section comments, and the `when` dispatch uses brace-free single-expression entries so
+  `detekt`'s cyclomatic-complexity rule holds without a suppression.
 - Consumers who want to "ask a packet to encode itself" must call the free
   function instead. In practice, consumers don't touch packets directly —
   they use the high-level `MqttClient` API.

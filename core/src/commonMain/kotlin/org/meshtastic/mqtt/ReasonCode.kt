@@ -194,6 +194,6 @@ public enum class ReasonCode(
          */
         public fun fromValue(value: Int): ReasonCode =
             byValue[value]
-                ?: throw IllegalArgumentException("Unknown reason code: 0x${value.toString(16).uppercase().padStart(2, '0')}")
+                ?: throw IllegalArgumentException("Unknown reason code: 0x${value.toString(radix = 16).uppercase().padStart(2, '0')}")
     }
 }

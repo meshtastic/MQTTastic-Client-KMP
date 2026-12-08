@@ -89,68 +89,71 @@ public class TcpTransport(
         // on the Main dispatcher. Hopping to IO also keeps the TLS handshake off Main.
         withContext(Dispatchers.IO) {
             val selector = SelectorManager(Dispatchers.IO)
+            var established = false
             try {
                 val rawSocket = aSocket(selector).tcp().connect(endpoint.host, endpoint.port)
 
-                socket =
-                    try {
-                        if (endpoint.tls) {
-                            // Ktor launches the TLS record-pump (input/output) coroutines on the
-                            // context passed here. A bare dispatcher leaves them with no parent Job
-                            // and no exception handler, so a write that fails around the handshake —
-                            // e.g. a broken pipe when the peer resets the socket during reconnect
-                            // churn — reaches the thread's default handler and crashes the whole app.
-                            // A SupervisorJob + CoroutineExceptionHandler contains that failure; it
-                            // still closes the channels, which the read loop turns into a reconnect.
-                            val tlsContext =
-                                SupervisorJob() +
-                                    Dispatchers.IO +
-                                    CoroutineName("mqtt-tls") +
-                                    // benign socket teardown
-                                    CoroutineExceptionHandler { _, _ -> }
-                            tlsJob = tlsContext[Job]
-                            rawSocket.tls(tlsContext) { applyMqttTls(endpoint.host, configureTls) }
-                        } else {
-                            rawSocket
-                        }
-                    } catch (
-                        @Suppress("TooGenericExceptionCaught") e: Exception,
-                    ) {
-                        // TLS handshake failed — close the raw socket before re-throwing
-                        try {
-                            rawSocket.close()
-                        } catch (
-                            @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
-                        ) {
-                            // best-effort
-                        }
-                        throw e
-                    }
+                socket = if (endpoint.tls) secure(rawSocket, endpoint) else rawSocket
 
                 selectorManager = selector
                 readChannel = socket!!.openReadChannel()
                 writeChannel = socket!!.openWriteChannel(autoFlush = false)
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                // Any failure (TCP connect, TLS handshake, channel setup) — close selector to prevent leaks
+                established = true
+            } finally {
+                // Any failure (TCP connect, TLS handshake, channel setup) — release everything to prevent leaks
+                if (!established) {
+                    try {
+                        socket?.close()
+                    } catch (
+                        _: Exception,
+                    ) {
+                        // best-effort
+                    }
+                    try {
+                        tlsJob?.cancel()
+                    } catch (
+                        _: Exception,
+                    ) {
+                        // best-effort
+                    }
+                    socket = null
+                    selector.close()
+                }
+            }
+        }
+    }
+
+    private suspend fun secure(
+        rawSocket: Socket,
+        endpoint: MqttEndpoint.Tcp,
+    ): Socket {
+        var secured = false
+        try {
+            // Ktor launches the TLS record-pump (input/output) coroutines on the
+            // context passed here. A bare dispatcher leaves them with no parent Job
+            // and no exception handler, so a write that fails around the handshake —
+            // e.g. a broken pipe when the peer resets the socket during reconnect
+            // churn — reaches the thread's default handler and crashes the whole app.
+            // A SupervisorJob + CoroutineExceptionHandler contains that failure; it
+            // still closes the channels, which the read loop turns into a reconnect.
+            val tlsContext =
+                SupervisorJob() +
+                    Dispatchers.IO +
+                    CoroutineName("mqtt-tls") +
+                    // benign socket teardown
+                    CoroutineExceptionHandler { _, _ -> }
+            tlsJob = tlsContext[Job]
+            return rawSocket.tls(tlsContext) { applyMqttTls(endpoint.host, configureTls) }.also { secured = true }
+        } finally {
+            // TLS handshake failed — close the raw socket before the failure propagates
+            if (!secured) {
                 try {
-                    socket?.close()
+                    rawSocket.close()
                 } catch (
-                    @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                    _: Exception,
                 ) {
                     // best-effort
                 }
-                try {
-                    tlsJob?.cancel()
-                } catch (
-                    @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
-                ) {
-                    // best-effort
-                }
-                socket = null
-                selector.close()
-                throw e
             }
         }
     }
@@ -178,14 +181,16 @@ public class TcpTransport(
         val firstByte = channel.readByte()
 
         // Step 2: Variable Byte Integer remaining length (§1.5.5)
-        val vbiBytes = ByteArray(4)
+        val vbiBytes = ByteArray(VBI_MAX_BYTES)
         var vbiLen = 0
         do {
             val b = channel.readByte()
             vbiBytes[vbiLen++] = b
-        } while (b.toInt() and 0x80 != 0 && vbiLen < 4)
+        } while (b.toInt() and VBI_CONTINUATION_BIT != 0 && vbiLen < VBI_MAX_BYTES)
 
-        require(vbiLen < 4 || vbiBytes[3].toInt() and 0x80 == 0) { "Malformed VBI: exceeds 4 bytes" }
+        require(vbiLen < VBI_MAX_BYTES || vbiBytes[VBI_MAX_BYTES - 1].toInt() and VBI_CONTINUATION_BIT == 0) {
+            "Malformed VBI: exceeds $VBI_MAX_BYTES bytes"
+        }
 
         val vbiResult = VariableByteInt.decode(vbiBytes, 0)
         val remainingLength = vbiResult.value
@@ -251,7 +256,7 @@ public class TcpTransport(
             try {
                 tlsJob?.cancel()
             } catch (
-                @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+                _: Exception,
             ) {
                 // best-effort
             }
@@ -283,6 +288,10 @@ public class TcpTransport(
  */
 private const val CLOSE_QUIESCE_TIMEOUT_MS = 2_000L
 
+// Variable Byte Integer framing (MQTT 5.0 §1.5.5): at most 4 bytes, bit 7 of each byte is the continuation flag.
+private const val VBI_MAX_BYTES = 4
+private const val VBI_CONTINUATION_BIT = 0x80
+
 /**
  * Returns the TLS SNI server name to advertise for [host], or `null` for IP literals.
  *
@@ -298,13 +307,11 @@ internal fun sniServerName(host: String): String? = host.takeUnless { isIpLitera
  * Returns `true` if [host] looks like an IP address literal (IPv4 or IPv6)
  * rather than a DNS hostname.
  */
-internal fun isIpLiteral(host: String): Boolean {
+internal fun isIpLiteral(host: String): Boolean =
     // IPv6: contains colons (e.g. "::1", "2001:db8::1")
-    if (':' in host) return true
-    // IPv4: all characters are digits or dots (e.g. "192.168.1.1")
-    if (host.isNotEmpty() && host.all { it.isDigit() || it == '.' }) return true
-    return false
-}
+    ':' in host ||
+        // IPv4: all characters are digits or dots (e.g. "192.168.1.1")
+        (host.isNotEmpty() && host.all { it.isDigit() || it == '.' })
 
 /**
  * [MqttTransportFactory] that builds a [TcpTransport] for [MqttEndpoint.Tcp] endpoints.
