@@ -30,7 +30,8 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /**
- * The only writer to a connection's transport, and the only path that closes it.
+ * The only writer to a connection's transport, and the only path that closes it during connection teardown.
+ * A failed connection attempt in `ConnectionOpener` closes its transport directly.
  *
  * The transport's byte channel is single-writer (AGENTS.md, "Single-writer discipline"): every send
  * and the teardown that closes the socket go through [sendMutex] here, together with the read loop

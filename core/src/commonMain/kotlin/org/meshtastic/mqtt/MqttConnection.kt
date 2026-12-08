@@ -122,7 +122,7 @@ internal class MqttConnection(
         try {
             return handshake.establish(endpoint)
         } catch (
-            // Every handshake failure, from the transport or the CONNACK checks, is mapped to the caller's exception
+            // Every handshake exception, from the transport or the CONNACK checks, is mapped to the caller's exception
             // and releases the socket.
             @Suppress("TooGenericExceptionCaught") e: Exception,
         ) {
