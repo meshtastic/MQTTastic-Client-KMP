@@ -10,6 +10,11 @@ complexity:
     # packet type, reason code or property ID is a table, not branching logic.
     ignoreSimpleWhenEntries: true
 
+naming:
+  FunctionNaming:
+    # Compose API guidelines: a composable that returns Unit is named like a type (PascalCase).
+    ignoreAnnotated: ['Composable']
+
 style:
   MagicNumber:
     # A number that initializes a named property or enum entry is named: reason codes, property IDs and packet

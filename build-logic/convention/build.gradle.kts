@@ -33,6 +33,10 @@ gradlePlugin {
             id = "mqtt.kmp.library"
             implementationClass = "MqttKmpLibraryConventionPlugin"
         }
+        register("mqttDetekt") {
+            id = "mqtt.detekt"
+            implementationClass = "MqttDetektConventionPlugin"
+        }
         register("mqttPublishing") {
             id = "mqtt.publishing"
             implementationClass = "MqttPublishingConventionPlugin"
