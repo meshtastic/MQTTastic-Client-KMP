@@ -158,6 +158,25 @@ internal class ClientSession(
         }
     }
 
+    /**
+     * Close the connection a failed reconnect attempt published, without touching the reconnector.
+     * The caller holds [connectionMutex] and the reconnect loop stays in charge of the next attempt.
+     */
+    suspend fun discardFailedAttempt() {
+        forwarder.stop()
+        try {
+            connection?.disconnect()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            _: Exception,
+        ) {
+            // Best-effort - the transport may already be closed
+        } finally {
+            connection = null
+        }
+    }
+
     fun requireConnection(): MqttConnection {
         check(!closed) { "Client has been closed and cannot be reused" }
         return connection ?: error("Not connected")
