@@ -32,6 +32,7 @@ import org.meshtastic.mqtt.packet.Disconnect
 import org.meshtastic.mqtt.packet.MqttProperties
 import org.meshtastic.mqtt.packet.PingResp
 import org.meshtastic.mqtt.packet.PubAck
+import org.meshtastic.mqtt.packet.PubRec
 import org.meshtastic.mqtt.packet.Publish
 import org.meshtastic.mqtt.packet.SubAck
 import org.meshtastic.mqtt.packet.Subscribe
@@ -759,6 +760,10 @@ class MqttClientTest {
             advanceTimeBy(MqttConnection.ACK_TIMEOUT_MS)
             runCurrent()
             assertEquals(closesAfterLoss + 1, transport.closeCount, "the half-open connection must be closed")
+            assertTrue(
+                client.connectionState.value is ConnectionState.Reconnecting,
+                "the discarded connection's Disconnected must not reach the client state: ${client.connectionState.value}",
+            )
 
             // The retry connects again and, answered this time, replays the subscription.
             transport.onConnect = {
@@ -833,6 +838,87 @@ class MqttClientTest {
             failures.forEach { assertTrue(it.cause === brokenPipe) }
 
             transport.sendError = null
+            client.close()
+            advanceUntilIdle()
+        }
+
+    // Regression: QoS 0 and QoS 2 PUBLISH sends bypassed the ConnectionLost mapping.
+    @Test
+    fun transportSendFailureOnQos0AndQos2PublishThrowsConnectionLostWithCause() =
+        runTest {
+            val transport = FakeTransport()
+            val client = connectedClient(transport, scope = this)
+            client.connect(endpoint)
+            runCurrent()
+            val brokenPipe = RuntimeException("Broken pipe")
+            transport.sendError = brokenPipe
+
+            listOf(QoS.AT_MOST_ONCE, QoS.EXACTLY_ONCE).forEach { qos ->
+                val failure =
+                    assertFailsWith<MqttException.ConnectionLost> {
+                        client.publish(MqttMessage(topic = "t", payload = "x".encodeToByteArray(), qos = qos))
+                    }
+                assertTrue(failure.cause === brokenPipe, "cause for $qos")
+            }
+
+            transport.sendError = null
+            client.close()
+            advanceUntilIdle()
+        }
+
+    // Regression: a PUBREL send failure after PUBREC bypassed the ConnectionLost mapping.
+    @Test
+    fun transportSendFailureOnPubRelThrowsConnectionLostWithCause() =
+        runTest {
+            val transport = FakeTransport()
+            val client = connectedClient(transport, scope = this)
+            client.connect(endpoint)
+            runCurrent()
+
+            val outcome =
+                async {
+                    runCatching {
+                        client.publish(MqttMessage(topic = "t", payload = "x".encodeToByteArray(), qos = QoS.EXACTLY_ONCE))
+                    }
+                }
+            runCurrent()
+            val packetId =
+                transport
+                    .decodeSentPackets()
+                    .filterIsInstance<Publish>()
+                    .single()
+                    .packetIdentifier!!
+            val brokenPipe = RuntimeException("Broken pipe")
+            transport.sendError = brokenPipe
+            transport.enqueuePacket(PubRec(packetIdentifier = packetId))
+            runCurrent()
+
+            val failure = assertIs<MqttException.ConnectionLost>(outcome.await().exceptionOrNull())
+            assertTrue(failure.cause === brokenPipe)
+            transport.sendError = null
+            client.close()
+            advanceUntilIdle()
+        }
+
+    // Regression: a packet over the server's Maximum Packet Size must stay the documented
+    // IllegalArgumentException, not be reported as a lost connection.
+    @Test
+    fun publishOverServerMaximumPacketSizeThrowsIllegalArgument() =
+        runTest {
+            val transport = FakeTransport()
+            transport.enqueuePacket(
+                ConnAck(reasonCode = ReasonCode.SUCCESS, properties = MqttProperties(maximumPacketSize = 50)),
+            )
+            val client = MqttClient(defaultConfig(), transport, this)
+            client.connect(endpoint)
+            runCurrent()
+
+            QoS.entries.forEach { qos ->
+                assertFailsWith<IllegalArgumentException>("$qos") {
+                    client.publish(MqttMessage(topic = "t", payload = ByteArray(100), qos = qos))
+                }
+            }
+
             client.close()
             advanceUntilIdle()
         }
