@@ -19,7 +19,7 @@ package org.meshtastic.mqtt
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.meshtastic.mqtt.packet.MqttPacket
 
 /** Pending outbound acknowledgements and inbound QoS 2 state for one connection, guarded by one mutex. */
@@ -86,14 +86,26 @@ internal class AckTracker {
     }
 }
 
-/** Wait up to [MqttConnection.ACK_TIMEOUT_MS] for [deferred] and require it to be a [T], named [expected] in the error. */
+/**
+ * Wait up to [MqttConnection.ACK_TIMEOUT_MS] for [deferred] and require it to be a [T], named [expected] in the error.
+ *
+ * A timeout throws [MqttConnectionException], never [kotlinx.coroutines.TimeoutCancellationException], which a
+ * caller's coroutine would treat as its own cancellation.
+ */
 internal suspend inline fun <reified T : MqttPacket> awaitAck(
     deferred: CompletableDeferred<MqttPacket>,
     packetId: Int,
     expected: String,
-): T =
-    withTimeout(MqttConnection.ACK_TIMEOUT_MS) { deferred.await() } as? T
+): T {
+    val packet =
+        withTimeoutOrNull(MqttConnection.ACK_TIMEOUT_MS) { deferred.await() }
+            ?: throw MqttConnectionException(
+                ReasonCode.UNSPECIFIED_ERROR,
+                "Timed out waiting for  for packetId= after ${MqttConnection.ACK_TIMEOUT_MS}ms",
+            )
+    return packet as? T
         ?: throw MqttConnectionException(
             ReasonCode.PROTOCOL_ERROR,
-            "Expected $expected for packetId=$packetId",
+            "Expected  for packetId=",
         )
+}
