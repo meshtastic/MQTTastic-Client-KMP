@@ -28,8 +28,8 @@ internal fun classifyProbeFailure(
     fallbackTimeoutMs: Long,
 ): ProbeResult {
     // MqttConnection wraps non-Mqtt failures as MqttConnectionException with the
-    // original Throwable attached as cause. Unwrap before classifying.
-    val rootCause = unwrapCause(error)
+    // original Throwable attached as cause. Unwrap only once a refusal is ruled out.
+    val rootCause by lazy { unwrapCause(error) }
     return when {
         error is MqttException.ConnectionRejected -> {
             ProbeResult.Rejected(
