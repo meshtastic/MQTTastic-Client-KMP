@@ -81,6 +81,8 @@ internal fun tryDecodePropertiesSection(
 ): Pair<MqttProperties, Int>? =
     try {
         decodePropertiesSection(bytes, offset)
+    } catch (e: IllFormedUtf8Exception) {
+        throw e
     } catch (_: IllegalArgumentException) {
         null
     }

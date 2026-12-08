@@ -623,6 +623,13 @@ class MqttEncoderDecoderTest {
     }
 
     @Test
+    fun publishPropertyWithIllFormedUtf8IsRejectedNotReadAsPayload() {
+        // Topic "t", properties length 4: Content Type (0x03) = 00 01 FF, then payload 41.
+        val bytes = byteArrayOf(0x30, 0x09, 0x00, 0x01, 0x74, 0x04, 0x03, 0x00, 0x01, 0xFF.toByte(), 0x41)
+        assertFailsWith<IllegalArgumentException> { decodePacket(bytes) }
+    }
+
+    @Test
     fun invalidFlagsThrows() {
         // CONNACK (type 2) with wrong flags (0x01 instead of 0x00)
         // Build: type=2, flags=1 → 0x21, remaining length=3, body=3 bytes
