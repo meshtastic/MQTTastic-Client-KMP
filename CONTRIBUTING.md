@@ -54,13 +54,15 @@ When filing an issue, please include:
 
 ## Changelog
 
-[`CHANGELOG.md`](CHANGELOG.md) is hand-written in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, and nothing generates an entry from a commit. `scripts/changelog.sh` cuts and reads sections without re-rendering the file, so prose under any heading survives a release.
+[`CHANGELOG.md`](CHANGELOG.md) is hand-written in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, and no entry is generated from a commit. A PR never edits it. The entry is a fragment file, `changelog.d/<name>.<section>.md`, where `<name>` is the PR number or a short slug and `<section>` is `breaking`, `added`, `changed`, `deprecated`, `removed`, `fixed` or `security`. The file holds the `- ` bullets exactly as they will read in the changelog; [`changelog.d/README.md`](changelog.d/README.md) has the format.
 
-Add an entry under `## [Unreleased]` for anything a consumer would notice — a new or changed public API, a behaviour change (including which Ktor engine a transport selects, or how a connection reacts to a broker), a fix to something they could have hit, a security property. Refactors, test-only changes, CI work and sample-only changes need none; `:sample` publishes nothing.
+`scripts/changelog.sh check` validates the fragments in CI, and `scripts/changelog.sh preview` shows what the next release folds in. The script folds, cuts and reads sections without re-rendering the file, so prose under any heading survives a release.
 
-**A change that moves any `api/*.api` or `api/*.klib.api` dump always needs an entry**, and `core`, `transport-tcp` and `transport-ws` each carry a JVM dump and a klib dump. The entry goes under `### Breaking` if a consumer has to change code rather than just recompile. Add only the `###` headings your entries need, in the order `Breaking`, `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. `Breaking` comes first because, with committed ABI dumps, the first thing a consumer needs to know is whether recompiling is enough.
+Add a fragment for anything a consumer would notice — a new or changed public API, a behaviour change (including which Ktor engine a transport selects, or how a connection reacts to a broker), a fix to something they could have hit, a security property. Refactors, test-only changes, CI work and sample-only changes need none; `:sample` publishes nothing.
 
-The changelog is also what the GitHub Release page says. `release.yml` puts `scripts/changelog.sh notes X.Y.Z` in the release body, and GitHub's own `generate_release_notes` is off, so a release is described once.
+**A change that moves any `api/*.api` or `api/*.klib.api` dump always needs a fragment**, and `core`, `transport-tcp` and `transport-ws` each carry a JVM dump and a klib dump. It is `breaking` if a consumer has to change code rather than just recompile. `### Breaking` comes first in a version's section because, with committed ABI dumps, the first thing a consumer needs to know is whether recompiling is enough.
+
+The changelog is also what the GitHub Release page says. `release.yml` puts `scripts/changelog.sh notes X.Y.Z` in the release body, and GitHub's own `generate_release_notes` is off, so a release is described once. A release PR runs `scripts/changelog.sh cut X.Y.Z`, which folds the fragments into `## [Unreleased]` before cutting.
 
 ## Releasing
 
