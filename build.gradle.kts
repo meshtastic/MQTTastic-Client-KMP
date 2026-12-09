@@ -50,11 +50,12 @@ kover {
 // in `ws`, which Kotlin otherwise resolves to a vulnerable version:
 //   - uninitialized-memory disclosure (GHSA-58qx-3vcg-4xpx; fixed in 8.20.1)
 //   - memory-exhaustion DoS via tiny fragments   (fixed in 8.21.0)
+//   - memory-exhaustion DoS via unbounded automatic pongs (fixed in 8.23.0)
 // The wasmJs target uses its own Yarn store (kotlin-js-store/wasm/yarn.lock),
 // so the override targets the Wasm Yarn plugin/extension — not the JS one.
 // After changing this pin, regenerate the lockfile with:
 //   ./gradlew kotlinWasmUpgradeYarnLock
 // ---------------------------------------------------------------------------
 plugins.withType<WasmYarnPlugin> {
-    the<WasmYarnRootExtension>().resolution("ws", "8.21.0")
+    the<WasmYarnRootExtension>().resolution("ws", "8.23.0")
 }
