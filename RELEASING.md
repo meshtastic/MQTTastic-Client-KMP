@@ -20,8 +20,8 @@ vanniktech `ORG_GRADLE_PROJECT_*` properties.
 ## Cutting a release
 
 1. Pick `X.Y.Z` (SemVer; before 1.0 a minor may break).
-2. On a branch, run `scripts/changelog.sh cut X.Y.Z`. That moves `## [Unreleased]`
-   under a dated `## [X.Y.Z]` heading and updates the compare links, touching nothing
+2. On a branch, run `scripts/changelog.sh cut X.Y.Z`. That folds the `changelog.d/`
+   fragments into `## [Unreleased]` and moves it under a dated `## [X.Y.Z]` heading and updates the compare links, touching nothing
    else. It refuses an empty Unreleased.
 3. If the public API changed, `./gradlew updateKotlinAbi` and commit `api/`.
 4. Commit `chore(release): X.Y.Z`, open the PR and merge it.

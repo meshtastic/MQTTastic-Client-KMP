@@ -24,6 +24,9 @@ jobs:
           submodules: true
           fetch-depth: 0
 
+      - name: Check the changelog tooling
+        uses: meshtastic/.github/actions/changelog@09a16d4a4a6d887ffd755201429bfb948ed3f6f5 # changelog
+
       - uses: ./.github/actions/gradle-setup
         with:
           cache_read_only: ${{ github.event_name == 'pull_request' }}
