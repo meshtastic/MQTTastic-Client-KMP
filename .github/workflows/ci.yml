@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check the changelog tooling
-        uses: jamesarich/meshtastic-dotgithub/actions/changelog@18896cd49e5b8320440b6f4dc05b791d9c9f088c # changelog
+        uses: meshtastic/.github/actions/changelog@09a16d4a4a6d887ffd755201429bfb948ed3f6f5 # changelog
 
       - uses: ./.github/actions/gradle-setup
         with:
