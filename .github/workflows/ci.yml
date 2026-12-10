@@ -28,7 +28,7 @@ jobs:
 
       - name: Decide
         id: scope
-        uses: meshtastic/.github/actions/ci-scope@cb98a231270047009090fbab2cadc6877ccd7d04 # ci-scope
+        uses: meshtastic/.github/actions/ci-scope@5220aa317452b44d0a9f92ebe89ca412e35a920c # master
         with:
           inert: '^(docs/|changelog\.d/|\.github/|\.claude/|[^/]+\.md$|LICENSE$|\.gitignore$|renovate\.json$)'
 
@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check the changelog tooling
-        uses: meshtastic/.github/actions/changelog@09a16d4a4a6d887ffd755201429bfb948ed3f6f5 # changelog
+        uses: meshtastic/.github/actions/changelog@5220aa317452b44d0a9f92ebe89ca412e35a920c # master
 
       - uses: ./.github/actions/gradle-setup
         with:
