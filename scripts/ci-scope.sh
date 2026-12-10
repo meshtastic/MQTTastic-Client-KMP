@@ -28,7 +28,7 @@ if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
   emit true "no base to diff against"
 fi
 # --no-renames lists a moved file under both paths, so moving code into docs/ does not read as a docs change.
-changed="$(git diff --name-only --no-renames "$base" HEAD)"
+changed="$(git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD)"
 [ -n "$changed" ] || emit true "no changed files"
 
 read_by_jobs="$(grep -Ev "$inert" <<<"$changed" || true)"
