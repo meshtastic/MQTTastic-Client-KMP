@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  # Decides whether a pull request runs the macOS and Windows test jobs; meshtastic/.github's ci-scope action has
+  # Decides whether a pull request runs the macOS and Windows test jobs; meshtastic/kmp-toolchain's ci-scope action has
   # the rules. The merge queue and main always run them, and a failed scope job runs them rather than skip them.
   scope:
     name: CI scope
@@ -28,7 +28,7 @@ jobs:
 
       - name: Decide
         id: scope
-        uses: meshtastic/.github/actions/ci-scope@5220aa317452b44d0a9f92ebe89ca412e35a920c # master
+        uses: meshtastic/kmp-toolchain/actions/ci-scope@e5ce25edc9420159673b72b1eb754615dda74501 # main
         with:
           inert: '^(docs/|changelog\.d/|\.github/|\.claude/|[^/]+\.md$|LICENSE$|\.gitignore$|renovate\.json$)'
 
@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check the changelog tooling
-        uses: meshtastic/.github/actions/changelog@5220aa317452b44d0a9f92ebe89ca412e35a920c # master
+        uses: meshtastic/kmp-toolchain/actions/changelog@e5ce25edc9420159673b72b1eb754615dda74501 # main
 
       - uses: ./.github/actions/gradle-setup
         with:
