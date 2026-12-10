@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-10
+
+### Fixed
+
+- `publish`, `subscribe` and `unsubscribe` throw `MqttException.ConnectionLost`, with the
+  transport error as cause, when an ack times out or a send fails. They used to leak a
+  `TimeoutCancellationException` or the raw transport exception.
+- A reconnect whose resubscribe gets no SUBACK closes the half-open connection and retries with
+  backoff, where it used to stay Connected with no subscriptions.
+- A broker DISCONNECT finishes its cleanup, failing pending acks and setting Disconnected, even
+  after the read loop is canceled.
+- Ill-formed UTF-8 in a packet string is a Malformed Packet, where it was replaced with U+FFFD and
+  could deliver a message under a different topic.
+
 ## [0.9.1] - 2026-11-02
 
 ### Fixed
@@ -448,7 +462,8 @@ run failed to build.
 - **CI/CD** — GitHub Actions workflows for build/test matrix and Maven Central publishing, [CodeQL](https://codeql.github.com/) security scanning (`java-kotlin` + `actions`, weekly, `security-and-quality` queries), and a release pipeline that ships sample app artifacts (`.apk`, linux-x64/arm64 `.deb`, `.dmg`, `.msi`, and a `wasmJs` browser zip) across a per-OS runner matrix
 - **Compose compiler metrics** — opt-in reports on the sample modules via `-PenableComposeMetrics=true`
 
-[Unreleased]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.8.1...v0.8.2
