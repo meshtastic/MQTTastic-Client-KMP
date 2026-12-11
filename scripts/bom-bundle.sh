@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Maven Central bundle of org.meshtastic:mqtt-client-bom from the checked-in bom/pom.xml. The Kotlin Toolchain has
-# no product type for a BOM, so it is published by hand: upload the zip this writes at
-# https://central.sonatype.com/publishing (see RELEASING.md).
+# no product type for a BOM, so release.yml passes the zip this writes to the kotlin-toolchain-publish action, which
+# uploads and publishes it with the modules.
 #
 #   scripts/bom-bundle.sh <version> <output directory>
 #

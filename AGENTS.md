@@ -224,8 +224,7 @@ Honor the server's Receive Maximum property — do not exceed the allowed number
   - `mqtt-client-transport-ws`
   - `mqtt-client-bom` (a checked-in `bom/pom.xml` pinning the above to one version; the Toolchain
     has no BOM product, so `scripts/bom-bundle.sh` signs it into a Central bundle in the release
-    job and it is uploaded by hand at https://central.sonatype.com/publishing after the modules
-    publish)
+    job, and the shared publish action uploads it with the modules)
 - `scripts/set-version.sh <version>` sets `VERSION`, `published.module-template.yaml` and `bom/pom.xml` together.
 - Supported project targets: JVM, Android, iOS (iosArm64, iosSimulatorArm64), macOS (macosArm64), Linux (linuxX64, linuxArm64), Windows (mingwX64), wasmJs (`transport-tcp` omits wasmJs).
 - Each module publishes per-platform artifacts (e.g., `mqtt-client-core-jvm`, `mqtt-client-core-iosarm64`) plus a root artifact with `pom` packaging, and an AAR for Android.

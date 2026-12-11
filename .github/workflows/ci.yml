@@ -31,10 +31,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check the changelog tooling
-        uses: meshtastic/kmp-toolchain/actions/changelog@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/changelog@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
 
       - name: Kotlin Toolchain setup
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
 
       - name: Build every module
         run: ./kotlin build
@@ -58,31 +58,31 @@ jobs:
           ./kotlin do koverAgent
 
       - name: Tests, JVM (core)
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           title: "JVM: core"
           args: -m core -p jvm --jvm-args="$(cat build/kover/core.jvm-args)"
 
       - name: Tests, JVM (transport-tcp)
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           title: "JVM: transport-tcp"
           args: -m transport-tcp -p jvm --jvm-args="$(cat build/kover/transport-tcp.jvm-args)"
 
       - name: Tests, JVM (transport-ws)
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           title: "JVM: transport-ws"
           args: -m transport-ws -p jvm --jvm-args="$(cat build/kover/transport-ws.jvm-args)"
 
       - name: Tests, JVM (sample)
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           title: "JVM: sample/shared"
           args: -m shared -p jvm
 
       - name: Tests, Android host, wasmJs and linuxX64
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           title: "Android host, wasmJs, linuxX64"
           args: -p android -p wasmJs -p linuxX64
@@ -121,7 +121,7 @@ jobs:
 
       - name: Decide
         id: scope
-        uses: meshtastic/kmp-toolchain/actions/ci-scope@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/ci-scope@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           checks: |
             Build, test & API check (all KMP targets)
@@ -140,17 +140,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
 
       - name: Tests (macOS, iOS simulator)
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           title: "macOS: macosArm64, iosSimulatorArm64"
           args: -p macosArm64 -p iosSimulatorArm64
 
       # Compiles every target's jars and klibs, without the native test links a full build adds, then checks them.
       - name: API check
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-abi@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-abi@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           modules: core transport-tcp transport-ws
 
@@ -165,10 +165,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
 
       - name: Tests (mingwX64)
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           title: "Windows: mingwX64"
           args: -m core -m transport-tcp -m transport-ws -p mingwX64

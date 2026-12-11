@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <!-- Published by hand from this file: scripts/bom-bundle.sh builds the bundle, and scripts/set-version.sh sets the versions. -->
+  <!-- release.yml publishes this file: scripts/bom-bundle.sh builds the bundle, and scripts/set-version.sh sets the versions. -->
   <modelVersion>4.0.0</modelVersion>
   <groupId>org.meshtastic</groupId>
   <artifactId>mqtt-client-bom</artifactId>

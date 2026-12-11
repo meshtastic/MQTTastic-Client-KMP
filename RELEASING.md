@@ -39,8 +39,9 @@ a version; `force_upload` re-uploads.
 3. It stages the publication and checks it with the `kotlin-toolchain-publish` action: no
    `-SNAPSHOT`, wasm artifact ids, bundle check.
 4. It builds the BOM bundle with `scripts/bom-bundle.sh`, attests the artifacts, and
-   uploads to Central (`publishingMode` manual; the action publishes once the upload
-   matches).
+   uploads the modules and the BOM to Central (`publishingMode` manual; the action
+   publishes none unless every one validated and matches). A re-run uploads the BOM alone
+   if repo1 does not serve it yet.
 5. It pushes the `vX.Y.Z` tag and makes the GitHub Release.
 
 Follow-on jobs attach the sample artifacts (an unsigned APK, one runnable desktop jar that
@@ -48,9 +49,6 @@ carries Skia for every desktop OS, and the wasmJs web zip) and CycloneDX and SPD
 SBOMs to the Release.
 
 ## After releasing
-
-Upload the BOM bundle by hand at https://central.sonatype.com/publishing once the
-modules publish: it is the run's `mqtt-client-bom-X.Y.Z-central-bundle` artifact; the Toolchain has no BOM product.
 
 `repo1.maven.org` lags the Central Portal by 10 to 30 minutes. Downstream bumps wait
 until `https://repo1.maven.org/maven2/org/meshtastic/mqtt-client-core/X.Y.Z/` resolves.

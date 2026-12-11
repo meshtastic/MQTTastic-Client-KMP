@@ -135,7 +135,7 @@ jobs:
 
       - name: Release gates
         if: steps.version.outputs.release == 'true'
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-release@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-release@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
 
       # CI does not run on tags, so the Apple and Windows tests this workflow does not run are only guaranteed by the required
       # checks having passed on this exact commit.
@@ -221,13 +221,13 @@ jobs:
           cat "$RUNNER_TEMP/release-notes.md"
 
       - name: Release gates
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-release@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-release@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
 
       - name: Stage the Maven Local directory
         run: echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
 
       - name: Kotlin Toolchain setup
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           cache: false
 
@@ -235,7 +235,7 @@ jobs:
         run: ./kotlin build
 
       - name: Test (JVM)
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-test@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           title: "Release gate: JVM"
           args: -p jvm
@@ -244,7 +244,7 @@ jobs:
       # stand-in Portal. A dry run signs with a throwaway key, so it reads no secrets.
       - name: Stage and check the Maven Central publication
         id: maven
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-publish@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-publish@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         env:
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ env.DRY_RUN != 'true' && secrets.SIGNING_KEY || '' }}
           KOTLIN_TOOLCHAIN_SIGNING_KEY_PASSPHRASE: ${{ env.DRY_RUN != 'true' && secrets.SIGNING_PASSWORD || '' }}
@@ -255,7 +255,7 @@ jobs:
           wasm-ids: mqtt-client-core-wasm-js mqtt-client-transport-ws-wasm-js
           dry-run: ${{ env.DRY_RUN }}
 
-      # The Toolchain has no product type for a BOM, so mqtt-client-bom is uploaded by hand from this bundle (RELEASING.md).
+      # The Toolchain has no product type for a BOM, so the publish action uploads this bundle with the modules.
       # A dry run builds it unsigned.
       - name: Build the BOM bundle
         env:
@@ -278,11 +278,11 @@ jobs:
           subject-path: ${{ steps.maven.outputs.attestation }}/*
 
       # publishingMode stays manual, so the upload stops at VALIDATED; once it matches the checked bundles the action
-      # publishes them through the Portal API, all or none. A version already uploaded (its GitHub Release exists,
+      # publishes them through the Portal API, none unless every one validated. A version already uploaded (its GitHub Release exists,
       # or repo1 serves it) is skipped, so a re-run is safe.
       - name: Upload to Maven Central
         id: upload
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-publish@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-publish@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         env:
           KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ env.DRY_RUN != 'true' && secrets.SIGNING_KEY || '' }}
           KOTLIN_TOOLCHAIN_SIGNING_KEY_PASSPHRASE: ${{ env.DRY_RUN != 'true' && secrets.SIGNING_PASSWORD || '' }}
@@ -292,6 +292,7 @@ jobs:
           phase: upload
           version: ${{ steps.version.outputs.version }}
           jvm-artifact: mqtt-client-core-jvm,mqtt-client-transport-tcp-jvm,mqtt-client-transport-ws-jvm
+          extra-bundles: ${{ runner.temp }}/bom/mqtt-client-bom-${{ steps.version.outputs.version }}-central-bundle.zip
           dry-run: ${{ env.DRY_RUN }}
           force-upload: ${{ env.FORCE_UPLOAD }}
 
@@ -319,7 +320,7 @@ jobs:
 
       - name: Dry-run verdict
         if: env.DRY_RUN == 'true'
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-publish@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-publish@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           phase: verdict
           version: ${{ steps.version.outputs.version }}
@@ -345,7 +346,7 @@ jobs:
           ref: ${{ needs.resolve.outputs.sha }}
 
       - name: Kotlin Toolchain setup
-        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@7dc6b8000df03a8f5e24d71529fd93cd83489a30 # main
         with:
           cache: false
 
