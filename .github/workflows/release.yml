@@ -278,7 +278,7 @@ jobs:
           subject-path: ${{ steps.maven.outputs.attestation }}/*
 
       # publishingMode stays manual, so the upload stops at VALIDATED; once it matches the checked bundles the action
-      # publishes them through the Portal API, all or none. A version already uploaded (its GitHub Release exists,
+      # publishes them through the Portal API, none unless every one validated. A version already uploaded (its GitHub Release exists,
       # or repo1 serves it) is skipped, so a re-run is safe.
       - name: Upload to Maven Central
         id: upload

@@ -40,7 +40,7 @@ a version; `force_upload` re-uploads.
    `-SNAPSHOT`, wasm artifact ids, bundle check.
 4. It builds the BOM bundle with `scripts/bom-bundle.sh`, attests the artifacts, and
    uploads the modules and the BOM to Central (`publishingMode` manual; the action
-   publishes them all or none once the upload matches). A re-run uploads the BOM alone
+   publishes none unless every one validated and matches). A re-run uploads the BOM alone
    if repo1 does not serve it yet.
 5. It pushes the `vX.Y.Z` tag and makes the GitHub Release.
 
