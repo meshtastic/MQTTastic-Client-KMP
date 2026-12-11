@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-11
+
+### Breaking
+
+- Every klib's `unique_name` is now `org.meshtastic:mqtt-client-<module>` instead of
+  `MQTTastic-Client-KMP:<module>`. Source consumers recompile as before; a prebuilt Native klib
+  compiled against an earlier release fails to link with `IrLinkageError` until it is rebuilt.
+
+### Changed
+
+- The library builds with the Kotlin Toolchain (`./kotlin`) instead of Gradle. Artifact ids are
+  unchanged; each module's root artifact is now a `pom` with no javadoc jar of its own, and the
+  POMs carry no `issueManagement` or `inceptionYear`.
+- `kotlinx-coroutines-core` is a compile-scope dependency of every module, since the public API
+  returns `SharedFlow` and `StateFlow`; it was runtime scope before.
+- The sample release assets are one runnable desktop jar in place of the `.dmg`, `.msi` and
+  `.deb` installers. Snapshots publish on dispatch of `snapshot.yml` rather than on every push.
+
 ## [0.9.2] - 2026-12-10
 
 ### Fixed
@@ -462,7 +480,8 @@ run failed to build.
 - **CI/CD** — GitHub Actions workflows for build/test matrix and Maven Central publishing, [CodeQL](https://codeql.github.com/) security scanning (`java-kotlin` + `actions`, weekly, `security-and-quality` queries), and a release pipeline that ships sample app artifacts (`.apk`, linux-x64/arm64 `.deb`, `.dmg`, `.msi`, and a `wasmJs` browser zip) across a per-OS runner matrix
 - **Compose compiler metrics** — opt-in reports on the sample modules via `-PenableComposeMetrics=true`
 
-[Unreleased]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.8.2...v0.9.0
