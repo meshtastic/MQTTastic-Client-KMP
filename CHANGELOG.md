@@ -21,8 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   POMs carry no `issueManagement` or `inceptionYear`.
 - `kotlinx-coroutines-core` is a compile-scope dependency of every module, since the public API
   returns `SharedFlow` and `StateFlow`; it was runtime scope before.
-- The sample release assets are one runnable desktop jar in place of the `.dmg`, `.msi` and
-  `.deb` installers. Snapshots publish on dispatch of `snapshot.yml` rather than on every push.
+- The sample's desktop release asset is one runnable jar in place of the `.dmg`, `.msi` and
+  `.deb` installers; the unsigned APK and the wasmJs zip ship as before. Snapshots publish on dispatch of `snapshot.yml` rather than on every push.
 
 ## [0.9.2] - 2026-12-10
 
