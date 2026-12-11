@@ -1,0 +1,25 @@
+# `./kotlin do dokka` writes HTML API docs for the module's common sources to build/dokka/<module>. The sources are
+# read against the module's JVM runtime classpath, so a type from a dependency or the standard library resolves, and
+# the module needs a JVM platform: without one the Toolchain fails every command with "Dependencies for JVM are not
+# calculated".
+# The CLI already carries dokka-core: adding it to the plugins fails with a NoSuchMethodError.
+tasks:
+  html:
+    action: !org.meshtastic.toolchain.dokka.dokkaHtml
+      settings: ${pluginSettings}
+      moduleName: ${module.name}
+      moduleDirPath: ${module.rootDir}
+      classpath: ${module.runtimeClasspath}
+      cliClasspath:
+        - org.jetbrains.dokka:dokka-cli:2.3.1
+      pluginsClasspath:
+        - org.jetbrains.dokka:dokka-base:2.3.1
+        - org.jetbrains.dokka:analysis-kotlin-symbols:2.3.1
+        - org.jetbrains.dokka:analysis-markdown:2.3.1
+        - org.jetbrains.dokka:templating-plugin:2.3.1
+      outDirPath: ${project.rootDir}/build/dokka/${module.name}
+      configDir: ${taskOutputDir}
+
+commands:
+  - name: dokka
+    performedBy: html

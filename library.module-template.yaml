@@ -1,0 +1,61 @@
+# Applied by every published library module.
+apply:
+  - //common.module-template.yaml
+  - //published.module-template.yaml
+
+dependencies:
+  - $libs.kotlinx.coroutines.core: exported
+
+test-dependencies:
+  - $libs.kotlin.test
+  - $libs.kotlinx.coroutines.test
+
+settings:
+  kotlin:
+    explicitApi: strict
+  jvm:
+    # Built on JDK 21; the published bytecode and the JDK API it may call stay at 11, as every release before.
+    release: 11
+  android:
+    minSdk: 24
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1
+
+plugins:
+  abi:
+    enabled: true
+  dokka:
+    enabled: true
+    includes: [Module.md]
+  kover:
+    enabled: true
+
+# Warnings fail the leaf compiles only: a shared fragment's metadata compile warns about a flag the Toolchain passes.
+settings@jvm:
+  kotlin:
+    allWarningsAsErrors: true
+settings@android:
+  kotlin:
+    allWarningsAsErrors: true
+settings@iosArm64:
+  kotlin:
+    allWarningsAsErrors: true
+settings@iosSimulatorArm64:
+  kotlin:
+    allWarningsAsErrors: true
+settings@macosArm64:
+  kotlin:
+    allWarningsAsErrors: true
+settings@linuxX64:
+  kotlin:
+    allWarningsAsErrors: true
+settings@linuxArm64:
+  kotlin:
+    allWarningsAsErrors: true
+settings@mingwX64:
+  kotlin:
+    allWarningsAsErrors: true
+settings@wasmJs:
+  kotlin:
+    allWarningsAsErrors: true

@@ -1,0 +1,28 @@
+# JVM coverage: `./kotlin do koverAgent` writes the test JVM argument to build/kover/<module>.jvm-args, a JVM
+# test run passes it with --jvm-args, then `./kotlin do koverReport` writes build/kover/<module>.xml and an HTML
+# report from what the agent saved.
+tasks:
+  agent:
+    action: !org.meshtastic.toolchain.kover.koverAgent
+      settings: ${pluginSettings}
+      agentClasspath:
+        - org.jetbrains.kotlinx:kover-jvm-agent:0.9.11
+      dataDir: ${project.rootDir}/build/kover
+      moduleName: ${module.name}
+
+  report:
+    action: !org.meshtastic.toolchain.kover.koverReport
+      settings: ${pluginSettings}
+      cliClasspath:
+        - org.jetbrains.kotlinx:kover-cli:0.9.11
+      dataDir: ${agent.action.dataDir}
+      moduleName: ${module.name}
+      classes: ${module.classes}
+      sources: ${module.kotlinJavaSources}
+      reportDir: ${taskOutputDir}
+
+commands:
+  - name: koverAgent
+    performedBy: agent
+  - name: koverReport
+    performedBy: report

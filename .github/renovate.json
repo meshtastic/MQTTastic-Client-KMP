@@ -1,12 +1,29 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Org-wide policy for published KMP libraries — automerge baseline, 3-day soak, kotlin-toolchain and first-party holds. See meshtastic/.github:kmp-library.json for the rules and their rationale. The org.meshtastic:protobufs dependency is a Maven artifact here (the git submodule was removed in #50), so the preset's first-party hold governs it. The one local rule pins konsist.",
+  "description": "Org-wide policy for published KMP libraries — automerge baseline, 3-day soak, kotlin-toolchain and first-party holds. See meshtastic/.github:kmp-library.json for the rules and their rationale. The org.meshtastic:protobufs dependency is a Maven artifact here, so the preset's first-party hold governs it. Renovate's gradle manager reads gradle/libs.versions.toml without a build file; the kotlin wrapper moves through toolchain-update.yml, never Renovate.",
   "extends": ["local>meshtastic/.github:kmp-library"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Kotlin in settings.kotlin.version of common.module-template.yaml, which every module applies.",
+      "managerFilePatterns": ["/(^|/)common\\.module-template\\.yaml$/"],
+      "matchStrings": ["kotlin:\\s*\\n(?:\\s*#.*\\n)*\\s*version:\\s*(?<currentValue>\\S+)"],
+      "depNameTemplate": "org.jetbrains.kotlin:kotlin-stdlib",
+      "datasourceTemplate": "maven"
+    }
+  ],
   "packageRules": [
     {
-      "description": "konsist 0.18 ships JVM 17+ variants only, and jvmTest compiles against the library's JVM 11 toolchain.",
+      "description": "konsist 0.18 ships JVM 17+ variants only, and the JVM tests compile at the library's jvm.release, 11.",
       "matchPackageNames": ["com.lemonappdev:konsist"],
       "allowedVersions": "<0.18"
+    },
+    {
+      "description": "HOLD: Kotlin in common.module-template.yaml joins the preset's kotlin-toolchain group, which only matches the Gradle manager, so the catalog's kotlin entry and the template move in one PR a human merges.",
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["org.jetbrains.kotlin:kotlin-stdlib"],
+      "groupName": "kotlin-toolchain",
+      "automerge": false
     }
   ]
 }

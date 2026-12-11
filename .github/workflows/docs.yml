@@ -1,42 +1,63 @@
+# .github/workflows/docs.yml
+#
+# Builds the Dokka HTML API reference of every library and deploys it to GitHub
+# Pages on every push to main. The site is also built (but not deployed) on pull
+# requests so documentation regressions are caught before merge.
+#
+# URL after deployment: https://meshtastic.github.io/MQTTastic-Client-KMP/
+
 name: Documentation
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# Only one deployment runs at a time; in-progress deploys are NOT cancelled so
+# a concurrent push to main doesn't leave the site in a half-updated state.
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
 
 jobs:
-  build-docs:
-    name: Build Documentation
+  build:
+    name: Build Dokka docs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: ./.github/actions/gradle-setup
+      - name: Kotlin Toolchain setup
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
         with:
-          cache_read_only: 'false'
-          develocity_access_key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
+          konan: false # JVM only
 
-      - name: Generate API documentation
-        run: ./gradlew dokkaGeneratePublicationHtml --stacktrace
+      # The dokka plugin (plugins/dokka) reads each module against its JVM classpath and writes build/dokka/<module>.
+      - name: Build documentation
+        run: |
+          # shellcheck disable=SC1010 # `do` is the Toolchain's command for plugin commands
+          ./kotlin do dokka > "$RUNNER_TEMP/dokka.log" 2>&1 || { cat "$RUNNER_TEMP/dokka.log"; exit 1; }
+          cat "$RUNNER_TEMP/dokka.log"
+          if grep -q 'is unresolved' "$RUNNER_TEMP/dokka.log"; then echo "::error::Dokka left a type unresolved"; exit 1; fi
+
+      - name: Assemble the site
+        run: scripts/docs-site.sh build/site
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: build/dokka/html
+          path: build/site
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: build-docs
+    needs: build
+    # Deploy only on pushes to main, not on pull requests.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

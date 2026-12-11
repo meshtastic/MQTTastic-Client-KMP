@@ -1,0 +1,56 @@
+name: Prepare release
+
+# Opens or updates the release pull request, for the version given or the next one the changelog fragments and
+# the API dumps call for. Merging it releases: release.yml runs on the CHANGELOG.md change.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 0.9.0. Empty infers it from changelog.d and the API dumps'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: meshtastic/kmp-toolchain/.github/workflows/prepare-release.yml@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+    with:
+      version: ${{ inputs.version }}
+      set-version: scripts/set-version.sh "$V"
+      signoff: false
+      title: 'chore(release): {0}'
+      app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+    secrets:
+      APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      TOKEN: ${{ secrets.TOOLCHAIN_UPDATE_TOKEN }}
+
+  # The pull request is opened with the workflow token, which starts no workflows. A dispatch is the one event
+  # that token may raise: run CI on the branch here. With the release App configured the pull request starts CI
+  # itself.
+  ci:
+    name: Run CI on release/next
+    needs: prepare
+    if: vars.RELEASE_APP_CLIENT_ID == ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # A pull request opened with TOOLCHAIN_UPDATE_TOKEN started CI itself.
+      - name: Dispatch ci.yml on release/next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_TOKEN: ${{ secrets.TOOLCHAIN_UPDATE_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" = true ]; then
+            exit 0
+          fi
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref release/next

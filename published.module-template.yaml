@@ -1,0 +1,40 @@
+# Applied by every published module through library.module-template.yaml; applying it is what makes a module published.
+repositories:
+  # Publish only: resolving from ~/.m2 would pick up whatever stale build sits there.
+  - url: mavenLocal
+    publish: true
+    resolve: false
+  # snapshot.yml publishes here; it writes the credentials file, which no other build reads.
+  - id: central-snapshots
+    url: https://central.sonatype.com/repository/maven-snapshots/
+    publish: true
+    resolve: false
+    credentials:
+      file: ./build/central-snapshots.properties
+      usernameKey: user
+      passwordKey: password
+
+settings:
+  publishing:
+    enabled: true
+    group: org.meshtastic
+    # scripts/set-version.sh writes this, VERSION and bom/pom.xml together.
+    version: 0.9.2
+    publishSources: true
+    signArtifacts: true
+    mavenCentral:
+      enabled: true
+      publishingMode: manual
+    pom:
+      url: https://github.com/meshtastic/MQTTastic-Client-KMP
+      licenses:
+        - name: GNU General Public License, Version 3.0
+          url: https://www.gnu.org/licenses/gpl-3.0.html
+      developers:
+        - id: meshtastic
+          name: Meshtastic
+          url: https://meshtastic.org
+      scm:
+        url: https://github.com/meshtastic/MQTTastic-Client-KMP
+        connection: scm:git:git://github.com/meshtastic/MQTTastic-Client-KMP.git
+        developerConnection: scm:git:ssh://git@github.com/meshtastic/MQTTastic-Client-KMP.git

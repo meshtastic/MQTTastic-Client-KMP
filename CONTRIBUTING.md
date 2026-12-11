@@ -15,22 +15,24 @@ See the **Build & Test Commands** section in [AGENTS.md](AGENTS.md) for the full
 **Quick start:**
 
 ```bash
-./gradlew build              # Full build (compile + test + check) for all targets
-./gradlew allTests           # Run all KMP tests (always use this, not bare `test`)
-./gradlew jvmTest            # JVM tests only
+./kotlin build               # Compile all targets (Apple targets only build on macOS)
+./kotlin test -p jvm         # JVM tests
+./kotlin test -p jvm -m core # One module
 ```
-
-> **Important:** Always use `allTests` instead of `test` — it's the KMP lifecycle task that covers all source sets.
 
 **Before submitting a PR, ensure all checks pass:**
 
 ```bash
-./gradlew spotlessApply detektAll allTests checkKotlinAbi koverVerify
+./kotlin do lintFormat
+./kotlin check lint detekt
+./kotlin test -p jvm
+./kotlin build && ./kotlin check abi     # on macOS; reads every target's klib
+scripts/check-architecture.sh
 ```
 
 ## Code Style
 
-This project uses [ktlint](https://pinterest.github.io/ktlint/) (via [Spotless](https://github.com/diffplug/spotless)) and [detekt](https://detekt.dev/) for formatting and static analysis, plus the [Kotlin Gradle plugin's ABI validation](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html) for API compatibility tracking and [Kover](https://github.com/Kotlin/kotlinx-kover) for code coverage.
+This project uses [ktlint](https://pinterest.github.io/ktlint/) and [detekt](https://detekt.dev/) for formatting and static analysis, the Toolchain's ABI plugin for API compatibility tracking (`./kotlin check abi`, `./kotlin do updateAbi`) and [Kover](https://github.com/Kotlin/kotlinx-kover) for code coverage (`scripts/coverage-gate.sh`, 80% line coverage). The plugins are vendored from [meshtastic/kmp-toolchain](https://github.com/meshtastic/kmp-toolchain) under `plugins/`; change them there, never by hand.
 
 ## Architecture & Commit Conventions
 
@@ -58,7 +60,7 @@ When filing an issue, please include:
 
 `scripts/changelog.sh check` validates the fragments in CI, and `scripts/changelog.sh preview` shows what the next release folds in. The script folds, cuts and reads sections without re-rendering the file, so prose under any heading survives a release.
 
-Add a fragment for anything a consumer would notice — a new or changed public API, a behaviour change (including which Ktor engine a transport selects, or how a connection reacts to a broker), a fix to something they could have hit, a security property. Refactors, test-only changes, CI work and sample-only changes need none; `:sample` publishes nothing.
+Add a fragment for anything a consumer would notice — a new or changed public API, a behaviour change (including which Ktor engine a transport selects, or how a connection reacts to a broker), a fix to something they could have hit, a security property. Refactors, test-only changes, CI work and sample-only changes need none; the `sample/` modules publish nothing.
 
 **A change that moves any `api/*.api` or `api/*.klib.api` dump always needs a fragment**, and `core`, `transport-tcp` and `transport-ws` each carry a JVM dump and a klib dump. It is `breaking` if a consumer has to change code rather than just recompile. `### Breaking` comes first in a version's section because, with committed ABI dumps, the first thing a consumer needs to know is whether recompiling is enough.
 

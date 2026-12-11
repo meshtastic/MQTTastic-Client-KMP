@@ -6,46 +6,44 @@ description: 'MQTTastic Client KMP — Kotlin Multiplatform MQTT 5.0 client libr
 # MQTTastic Client KMP
 
 ## Project Facts
-- **Language:** Kotlin 2.4.10 (Multiplatform)
-- **Build:** Gradle Kotlin DSL, version catalog at `gradle/libs.versions.toml`
+- **Language:** Kotlin Multiplatform (version in `common.module-template.yaml`)
+- **Build:** JetBrains Kotlin Toolchain (`./kotlin`, `project.yaml`, `module.yaml`); version catalog at `gradle/libs.versions.toml`
 - **Targets:** jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64, wasmJs
-- **Dependencies:** Ktor 3.4.2, kotlinx-coroutines 1.10.2, kotlinx-io-bytestring 0.8.2 (zero external deps beyond these)
-- **Protocol:** Full MQTT 5.0 (all 15 packet types, QoS 0/1/2, enhanced auth, topic aliases, flow control)
+- **Dependencies:** Ktor, kotlinx-coroutines, kotlinx-io-bytestring (zero external deps beyond these); versions in `gradle/libs.versions.toml`
+- **Protocol:** Full MQTT 5.0 and 3.1.1 (all 15 packet types, QoS 0/1/2, enhanced auth, topic aliases, flow control)
 
 ## Architecture
-- `commonMain` — ALL protocol logic (packets, codec, client, connection, properties)
-- `nonWebMain` — TCP + WebSocket transports (ktor-network, ktor-client-websockets)
-- `wasmJsMain` — Browser WebSocket transport
-- `MqttTransport` — internal interface, sole platform abstraction boundary
+- `core/src` - ALL protocol logic (packets, codec, client, connection, properties) and the public transport SPI
+- `transport-tcp` - TCP transport (ktor-network), all platforms except wasmJs
+- `transport-ws` - WebSocket transport (ktor-client-websockets), all platforms including browser
+- `MqttTransport` / `MqttTransportFactory` - public SPI in `core`, the sole platform abstraction boundary
 - Public API: `MqttClient`, `MqttConfig`, `MqttMessage`, `QoS`, `ConnectionState`, `ReasonCode`, `MqttEndpoint`
 
 ## Key Constraints
-- No `java.*`, `android.*`, `platform.*` imports in `commonMain`
+- No `java.*`, `android.*`, `platform.*` imports in common `src/`
 - No dependencies beyond Ktor + coroutines + kotlinx-io
 - Packet codecs must match OASIS MQTT 5.0 byte-level spec exactly
 - All new features need encode/decode round-trip tests
-- Code coverage ≥80% enforced via koverVerify
-- `spotlessCheck` + `detektAll` + `checkKotlinAbi` must pass
+- Code coverage >=80% enforced by `scripts/coverage-gate.sh`
+- `./kotlin check lint detekt` and `./kotlin check abi` must pass
 
 ## File Locations
 | What | Where |
 |------|-------|
-| Protocol logic | `library/src/commonMain/kotlin/org/meshtastic/mqtt/` |
-| Platform transports | `library/src/nonWebMain/kotlin/`, `library/src/wasmJsMain/kotlin/` |
-| Tests | `library/src/commonTest/kotlin/` |
-| Build config | `build.gradle.kts`, `gradle/libs.versions.toml` |
-| Sample app | `sample/src/commonMain/kotlin/` |
+| Protocol logic | `core/src/org/meshtastic/mqtt/` |
+| Transports | `transport-tcp/src*/`, `transport-ws/src*/` |
+| Tests | `core/test/`, `core/test@jvm/` |
+| Build config | `project.yaml`, `*/module.yaml`, `*.module-template.yaml`, `gradle/libs.versions.toml` |
+| Sample app | `sample/shared/src/`, `sample/*-app/` |
 | Agent instructions | `AGENTS.md` (source of truth), `.github/instructions/` |
 
 ## Build Commands
 ```bash
-./gradlew build                    # full build + test + check
-./gradlew allTests                 # all KMP tests
-./gradlew jvmTest                  # JVM tests only
-./gradlew spotlessApply            # auto-fix formatting
-./gradlew detektAll                # static analysis
-./gradlew checkKotlinAbi           # public API compatibility
-./gradlew koverVerify              # coverage check (≥80%)
+./kotlin build                     # compile all targets
+./kotlin test -p jvm               # JVM tests
+./kotlin check lint detekt         # ktlint, license headers, detekt
+./kotlin do lintFormat             # auto-format
+./kotlin check abi                 # public API compatibility
 ```
 
 ## Git Conventions

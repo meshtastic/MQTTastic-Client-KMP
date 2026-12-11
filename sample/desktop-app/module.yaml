@@ -1,0 +1,14 @@
+product: jvm/app
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - //sample/shared
+  - $compose.desktop.currentOs
+
+settings:
+  jvm:
+    mainClass: MainKt
+  compose:
+    enabled: true

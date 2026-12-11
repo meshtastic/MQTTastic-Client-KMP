@@ -1,0 +1,5 @@
+product: jvm/amper-plugin
+
+pluginInfo:
+  id: kover
+  settingsClass: org.meshtastic.toolchain.kover.Settings
