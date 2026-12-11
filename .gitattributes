@@ -1,20 +1,18 @@
 # Auto-detect text files and normalize line endings
-* text=auto
+* text=auto eol=lf
 
 # Kotlin
 *.kt text diff=kotlin
 *.kts text diff=kotlin
 
-# Gradle
-*.properties text
-gradlew text eol=lf
-gradlew.bat text eol=crlf
+# The Toolchain wrappers
+kotlin text eol=lf
+# cmd.exe needs CRLF to find a batch file's labels
+kotlin.bat text eol=crlf
 
 # Generated / binary
 *.jar binary
 *.png binary
 *.jpg binary
 *.ico binary
-
-# Yarn lock (wasmJs)
-kotlin-js-store/yarn.lock linguist-generated
+*.icns binary

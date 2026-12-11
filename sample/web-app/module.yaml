@@ -1,0 +1,12 @@
+product: wasm-js/app
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - //sample/shared
+  - $libs.compose.ui
+
+settings:
+  compose:
+    enabled: true

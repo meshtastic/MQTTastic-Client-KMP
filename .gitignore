@@ -1,15 +1,13 @@
 *.iml
-.gradle
 .idea
 .DS_Store
 build
-captures
-.externalNativeBuild
-.cxx
 local.properties
 xcuserdata
 .kotlin
 *.gpg
 .agent_plans/
 .agent_refs/
+# Left by Gradle builds from before the Toolchain move
+.gradle
 kotlin-js-store/

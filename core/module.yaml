@@ -1,0 +1,31 @@
+product:
+  type: kmp/lib
+  platforms: [jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64, wasmJs]
+
+apply:
+  - //library.module-template.yaml
+
+# ADR-0006: core depends on no other module of this project; scripts/check-architecture.sh enforces it.
+dependencies:
+  - $libs.kotlinx.io.bytestring
+
+# Konsist reads the sources for the architecture suite; the real-broker integration tests (env-gated by
+# MQTT_INTEGRATION_TESTS) drive the client over the TCP transport. Neither reaches core's published dependencies.
+test-dependencies@jvm:
+  - $libs.konsist
+  - //transport-tcp
+
+settings:
+  android:
+    namespace: org.meshtastic.mqtt
+  publishing:
+    artifactId: mqtt-client-core
+    pom:
+      name: MQTTastic Client (core)
+      description: "A fully-featured MQTT 5.0 and 3.1.1 client library for Kotlin Multiplatform — module: core."
+
+# A consumer's wasm build names this module's output as it did when Gradle built the library. The tests link under
+# the same name.
+settings@wasmJs:
+  kotlin:
+    freeCompilerArgs: [-Xir-per-module-output-name=MQTTastic-Client-KMP-core]

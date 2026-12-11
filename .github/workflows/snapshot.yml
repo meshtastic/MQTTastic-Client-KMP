@@ -1,0 +1,100 @@
+name: Snapshot
+
+# Publishes a -SNAPSHOT of the dispatched ref to Central's snapshot repository, for a consumer to build against
+# unreleased code. Anyone with write access can dispatch it from any branch, so a snapshot is unreviewed code: pin one
+# by its exact version, never a range. Snapshots skip Central's release validation; release.yml is the only release.
+# The BOM is not a module, so a snapshot has none: name each artifact's version.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snapshot-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  KOTLIN_CLI_NO_WELCOME_BANNER: 1
+
+jobs:
+  # macOS, so the snapshot carries the Apple artifacts.
+  snapshot:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require the publishing secrets
+        env:
+          SIGNING_IN_MEMORY_KEY: ${{ secrets.SIGNING_KEY }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.OSSRH_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.OSSRH_PASSWORD }}
+        run: |
+          for s in SIGNING_IN_MEMORY_KEY MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD; do
+            [ -n "${!s}" ] || { echo "::error::secret $s is not set"; exit 1; }
+          done
+
+      # <last tag>.<commits since>-g<sha>-SNAPSHOT on main; a branch adds b-<slug>, which sorts below main's snapshots
+      # of the same tag.
+      - name: Name the snapshot
+        id: version
+        run: |
+          set -euo pipefail
+          d=$(git describe --tags --long --match 'v[0-9]*' HEAD) || { echo "::error::no v* tag to name the snapshot from"; exit 1; }
+          sha=${d##*-}
+          rest=${d%-*}
+          count=${rest##*-}
+          tag=${rest%-*}
+          tag=${tag#v}
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            v="$tag.$count-$sha-SNAPSHOT"
+          else
+            slug=$(printf '%s' "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9' '-' | tr -s '-' | sed 's/^-//; s/-$//' | cut -c1-40)
+            v="$tag-b-$slug.$count-$sha-SNAPSHOT"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
+
+      - name: Set the version
+        env:
+          V: ${{ steps.version.outputs.version }}
+        run: scripts/set-version.sh "$V"
+
+      - name: Release gates
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-release@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+
+      - name: Kotlin Toolchain setup
+        uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@0fc9b77558a2f1458cd4013fd6c520fac50668c1 # main
+        with:
+          save: false
+
+      - name: Stage and check
+        env:
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          KOTLIN_CLI_JAVA_OPTIONS="-Dmaven.repo.local=$MAVEN_LOCAL" ./kotlin publish mavenLocal
+          "$RELEASE_CHECKS" wasm-ids "$V" mqtt-client-core-wasm-js mqtt-client-transport-ws-wasm-js
+
+      - name: Publish the snapshot
+        env:
+          V: ${{ steps.version.outputs.version }}
+          KOTLIN_TOOLCHAIN_SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KOTLIN_TOOLCHAIN_SIGNING_KEY_PASSPHRASE: ${{ secrets.SIGNING_PASSWORD }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.OSSRH_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.OSSRH_PASSWORD }}
+        run: |
+          # published.module-template.yaml names ./build/central-snapshots.properties, which resolves against the root.
+          umask 077
+          mkdir -p build
+          printf 'user=%s\npassword=%s\n' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" > build/central-snapshots.properties
+          ./kotlin publish central-snapshots
+          {
+            echo "### Published \`org.meshtastic:mqtt-client-*:$V\`"
+            echo
+            echo "Add \`maven(\"https://central.sonatype.com/repository/maven-snapshots/\")\` to the consumer's repositories."
+          } >> "$GITHUB_STEP_SUMMARY"

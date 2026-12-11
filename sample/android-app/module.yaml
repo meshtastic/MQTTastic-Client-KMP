@@ -1,0 +1,24 @@
+product: android/app
+
+apply:
+  - //common.module-template.yaml
+
+dependencies:
+  - //sample/shared
+  - $libs.androidx.activity.compose
+
+settings:
+  android:
+    applicationId: org.meshtastic.mqtt.sample
+    namespace: org.meshtastic.mqtt.sample
+    # API 26 and up, so the adaptive launcher icons need no raster fallbacks; the library itself supports 24.
+    minSdk: 26
+    targetSdk: 36
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1
+    # release.yml stamps both from the release version (scripts/stamp-sample.sh).
+    versionCode: 1
+    versionName: 0.0.0
+  compose:
+    enabled: true

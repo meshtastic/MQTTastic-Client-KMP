@@ -17,7 +17,8 @@ and [`docs/adr/`](../docs/adr/).
 mqtttastic = "<latest>"
 
 [libraries]
-mqtt-client = { module = "org.meshtastic:mqtt-client", version.ref = "mqtttastic" }
+mqtt-client-core = { module = "org.meshtastic:mqtt-client-core", version.ref = "mqtttastic" }
+mqtt-client-transport-tcp = { module = "org.meshtastic:mqtt-client-transport-tcp", version.ref = "mqtttastic" }
 ```
 
 ```kotlin
@@ -25,16 +26,21 @@ mqtt-client = { module = "org.meshtastic:mqtt-client", version.ref = "mqtttastic
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation(libs.mqtt.client)
+            implementation(libs.mqtt.client.core)
+            implementation(libs.mqtt.client.transport.tcp)
         }
     }
 }
 
 // Android-only or JVM-only project
 dependencies {
-    implementation(libs.mqtt.client)
+    implementation(libs.mqtt.client.core)
+    implementation(libs.mqtt.client.transport.tcp)
 }
 ```
+
+Core carries no transport: add `mqtt-client-transport-tcp`, `mqtt-client-transport-ws` (the one that runs in a
+browser), or both.
 
 Gradle picks the right per-platform artifact automatically via Kotlin Multiplatform variant resolution.
 
@@ -170,14 +176,14 @@ for the full coverage table.
 
 ## Compatibility
 
-- Kotlin **2.4.10** or newer.
-- JDK **17+** for JVM/Android consumers (source/target compiled against 17).
-- Ktor **3.4.x** on the classpath for consumers who want to share the HTTP client.
+- Kotlin **2.5.0** or newer.
+- JDK **11+** for JVM/Android consumers (compiled with `jvm.release` 11).
+- Ktor on the classpath, at the version in `gradle/libs.versions.toml`, for consumers who want to share the HTTP client.
 
 ## Versioning
 
 Follows [Semantic Versioning](https://semver.org). Public API is enforced by
-[Kotlin Gradle plugin ABI validation](https://kotlinlang.org/docs/gradle-binary-compatibility-validation.html);
+the Toolchain ABI plugin (`./kotlin check abi`);
 any change to the API dump fails CI.
 
 ## License

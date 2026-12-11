@@ -1,0 +1,56 @@
+# The sample's shared UI and view model; android-app, desktop-app and web-app are its hosts.
+product:
+  type: kmp/lib
+  platforms: [jvm, android, iosArm64, iosSimulatorArm64, wasmJs]
+
+apply:
+  - //common.module-template.yaml
+
+aliases:
+  - nonWeb: [jvm, android, iosArm64, iosSimulatorArm64]
+
+# transport-ws is the one transport every target shares; transport-tcp has no browser variant, so it joins the rest.
+dependencies:
+  - //core
+  - //transport-ws
+  - $libs.compose.runtime
+  - $libs.compose.foundation
+  - $libs.compose.ui
+  - $libs.compose.ui.tooling.preview
+  - $libs.compose.material3
+  - $libs.compose.material3.adaptive
+  - $libs.compose.material3.adaptive.layout
+  - $libs.compose.material3.adaptive.navigation
+  - $libs.compose.material3.navigation.suite
+  - $libs.compose.material3.window.size
+  - $libs.lifecycle.viewmodel
+  - $libs.lifecycle.viewmodel.compose
+  - $libs.lifecycle.runtime.compose
+  - $libs.meshtastic.protobufs
+  - $libs.kotlinx.io.bytestring
+
+dependencies@nonWeb:
+  - //transport-tcp
+
+dependencies@jvm:
+  # Dispatchers.Main on the desktop (the Swing event thread).
+  - $libs.kotlinx.coroutines.swing
+
+test-dependencies:
+  - $libs.kotlin.test
+  - $libs.kotlinx.coroutines.test
+
+# The icon carries the logomark's own license notice in place of the standard header.
+plugins:
+  lint:
+    excludes: [MqttasticIcon.kt]
+
+settings:
+  android:
+    namespace: org.meshtastic.mqtt.sample.shared
+    minSdk: 24
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1
+  compose:
+    enabled: true

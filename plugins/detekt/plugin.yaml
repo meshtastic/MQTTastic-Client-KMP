@@ -1,0 +1,34 @@
+# Adapted from JetBrains' detekt plugin (Apache-2.0, see LICENSE in this directory).
+# detekt over every src and test directory of the module, so it needs no JVM target and checks tests too.
+tasks:
+  analyze:
+    action: !org.meshtastic.toolchain.detekt.runDetectForOutput
+      settings: ${pluginSettings}
+      moduleDir: ${module.rootDir}
+      detektClasspath:
+        - io.gitlab.arturbosch.detekt:detekt-cli:1.23.8
+        - io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8
+      outputXmlReport: ${taskOutputDir}/report.xml
+
+  updateBaseline:
+    action: !org.meshtastic.toolchain.detekt.runDetectForBaseline
+      settings: ${pluginSettings}
+      moduleDir: ${module.rootDir}
+      detektClasspath: ${analyze.action.detektClasspath}
+
+  format:
+    action: !org.meshtastic.toolchain.detekt.runDetectForFormat
+      settings: ${pluginSettings}
+      moduleDir: ${module.rootDir}
+      detektClasspath: ${analyze.action.detektClasspath}
+      outputXmlReport: ${taskOutputDir}/report.xml
+
+checks:
+  - performedBy: analyze
+    name: detekt
+
+commands:
+  - name: updateDetektBaseline
+    performedBy: updateBaseline
+  - name: detektFormat
+    performedBy: format

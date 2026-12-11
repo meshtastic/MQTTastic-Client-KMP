@@ -1,0 +1,22 @@
+product:
+  type: kmp/lib
+  # No wasmJs: a browser has no raw TCP sockets.
+  platforms: [jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64]
+
+apply:
+  - //library.module-template.yaml
+
+dependencies:
+  - //core: exported
+  - $libs.ktor.network
+  # Exported: TLSConfigBuilder appears in TcpTransportFactory's public constructor.
+  - $libs.ktor.network.tls: exported
+
+settings:
+  android:
+    namespace: org.meshtastic.mqtt.transport.tcp
+  publishing:
+    artifactId: mqtt-client-transport-tcp
+    pom:
+      name: MQTTastic Client (transport-tcp)
+      description: "A fully-featured MQTT 5.0 and 3.1.1 client library for Kotlin Multiplatform — module: transport-tcp."

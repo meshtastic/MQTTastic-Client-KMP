@@ -6,7 +6,7 @@ You are an expert Kotlin Multiplatform engineer working on MQTTastic-Client-KMP,
 
 <context_and_memory>
 - **Project:** `org.meshtastic:mqtt-client-core` plus per-transport modules (`-transport-tcp`, `-transport-ws`) and a `-bom` — production-grade MQTT 5.0 and 3.1.1 client for Kotlin Multiplatform (JVM, Android, iOS, macOS, Linux, Windows, wasmJs).
-- **Stack:** Kotlin, Gradle, Ktor, kotlinx-coroutines and kotlinx-io-bytestring; versions live in `gradle/libs.versions.toml` and the Gradle wrapper in `gradle/wrapper/gradle-wrapper.properties`. Zero external deps beyond these.
+- **Stack:** Kotlin, the JetBrains Kotlin Toolchain (`./kotlin`, `project.yaml`, `module.yaml`), Ktor, kotlinx-coroutines and kotlinx-io-bytestring; dependency versions live in `gradle/libs.versions.toml` (read as `$libs.*`), the Kotlin version in `common.module-template.yaml`. Zero external deps beyond these.
 - **Reference Spec:** [OASIS MQTT 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) and [OASIS MQTT 3.1.1](http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html) — consult for byte-level packet layouts, property definitions, and reason codes.
 </context_and_memory>
 
@@ -17,12 +17,12 @@ You are an expert Kotlin Multiplatform engineer working on MQTTastic-Client-KMP,
 The library is split into a transport-free `:core` plus per-transport modules (ADR-0006):
 
 ```
-:core (mqtt-client-core) — commonMain, all 9 targets
+:core (mqtt-client-core) — common src/, all 9 targets
   MqttClient — public API surface
     └─ MqttConnection — lifecycle, keepalive, read loop, QoS state machines
          └─ MqttTransport / MqttTransportFactory — PUBLIC SPI interface
 
-implemented by separately-published modules that each api(project(":core")):
+implemented by separately-published modules that each list `//core: exported` in their dependencies:
   :transport-tcp (mqtt-client-transport-tcp) — TcpTransport, ktor-network + TLS (all targets EXCEPT wasmJs)
   :transport-ws  (mqtt-client-transport-ws)  — WebSocketTransport, ktor-client-websockets (all targets incl. browser)
 ```
@@ -30,32 +30,46 @@ implemented by separately-published modules that each api(project(":core")):
 `MqttTransport` and `MqttTransportFactory` are **public** SPI in `:core` — there is **no**
 `expect`/`actual` transport factory. The consumer supplies a factory (`TcpTransportFactory`,
 `WebSocketTransportFactory`, or both combined with `+`) via `MqttConfig.Builder.transportFactory`.
-`:core` has zero compile-time dependency on any transport module (guarded by a configuration-time
-check; see `core/build.gradle.kts` `verifyModuleBoundary`). Everything in `:core` is pure common Kotlin.
+`:core` has zero compile-time dependency on any transport module (guarded by
+`scripts/check-architecture.sh`, ADR-0006: core's `module.yaml` and the templates declare no
+dependency on another module of this project; its test-dependencies may). Everything in `:core` is pure common Kotlin.
 
 ### Module / source-set layout
 
 ```
-:core (mqtt-client-core)   commonMain ← ALL protocol logic: packets, encoder, decoder, client,
-                                        connection, properties, + the MqttTransport/Factory SPI
-                           commonTest ← codec/client/QoS tests via FakeTransport
-                           jvmTest    ← Konsist architecture suite + env-gated real-broker
-                                        integration tests (testImplementation project(":transport-tcp"))
-:transport-tcp             commonMain (TcpTransport) + jvm/android/native PlatformTls expect/actual.
-                           Targets: jvm, android, apple (ios/macos), linux, mingw — NO wasmJs.
-:transport-ws              commonMain (WebSocketTransport) + cioMain (CIO engine + TLS trust hook)
-                           + per-platform Ktor engine deps. Targets: all, incl. wasmJs.
-:bom (mqtt-client-bom)     java-platform BOM pinning every artifact to one version.
-build-logic/convention     mqtt.kmp.library + mqtt.publishing convention plugins (shared KMP target
-                           set + per-module publishing coordinates derived from the module name).
+core (mqtt-client-core)    src/            ALL protocol logic: packets, encoder, decoder, client,
+                                           connection, properties, + the MqttTransport/Factory SPI
+                           test/           codec/client/QoS tests via FakeTransport
+                           test@jvm/       Konsist architecture suite (architecture/ArchitectureTest.kt)
+                                           + env-gated real-broker integration tests (test-dependency
+                                           on transport-tcp)
+transport-tcp              src/ (TcpTransport) + src@jvm, src@android, src@native PlatformTls.
+                           Platforms: jvm, android, apple, linux, mingw - NO wasmJs.
+transport-ws               src/ (WebSocketTransport) + src@cio (CIO engine + TLS trust hook)
+                           + per-platform Ktor engine deps. Platforms: all, incl. wasmJs.
+sample/shared              Compose UI + view model (jvm, android, iosArm64, iosSimulatorArm64, wasmJs)
+sample/android-app         android/app          sample/desktop-app   jvm/app (mainClass MainKt)
+sample/web-app             wasm-js/app
+bom/pom.xml                mqtt-client-bom, a checked-in BOM pinning every artifact to one version
+plugins/{abi,detekt,dokka,kover,lint}
+                           vendored from meshtastic/kmp-toolchain at a release tag by
+                           scripts/sync-toolchain-plugins.sh (CI runs --verify); never edit by hand,
+                           change them in meshtastic/kmp-toolchain
 ```
 
-Each library module applies `applyDefaultHierarchyTemplate()` (via `mqtt.kmp.library`), so
-`nativeMain`/`appleMain`/`linuxMain`/`mingwMain` are auto-created. macOS is macosArm64 only.
-The one custom intermediate source set is `:transport-ws`'s `cioMain`
-(jvm + android + apple + linux), which holds the single CIO `HttpClient` builder and the TLS trust
-plumbing (`applyWsTls` and the `configurePlatformTrust` expect/actuals). `:transport-tcp` omits the
-wasmJs target, so its `commonMain` is non-web code.
+Shared build config lives in templates at the root: `common.module-template.yaml` (Kotlin, JDK 21,
+progressive mode, detekt, lint), `library.module-template.yaml` (explicit API strict, `jvm.release`
+11, Android minSdk/compileSdk, exported coroutines, test deps, abi/dokka/kover, warnings as errors on
+every leaf platform) and `published.module-template.yaml` (Maven Central publishing, group, version).
+
+Source directories follow the Toolchain layout: `src/` is common, and `src@jvm`, `src@android`,
+`src@native`, `src@apple`, `src@linux`, `src@mingw`, `src@wasmJs` hold platform code; tests are in
+`test/` and `test@jvm/`, resources in `resources@android`. Packages keep their `org/meshtastic/...`
+directories under `src/`. The one custom alias is `transport-ws`'s `cio` (jvm, android,
+iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64), which holds the single CIO
+`HttpClient` builder and the TLS trust plumbing (`applyWsTls` and the `configurePlatformTrust`
+expect/actuals). `transport-tcp` omits wasmJs, so its `src/` is non-web code. macOS is macosArm64
+only. `scripts/check-architecture.sh` refuses Gradle-layout source directories.
 
 ### Packet codec pipeline
 
@@ -72,51 +86,59 @@ All protocol features are fully implemented: 15 MQTT 5.0 packet types, QoS 0/1/2
 ## Build & Test Commands
 
 ```bash
-./gradlew build                    # full build lifecycle (compile + test + check) for all targets
-./gradlew allTests                 # run ALL tests (KMP lifecycle task)
-./gradlew jvmTest                  # JVM tests only
-./gradlew wasmJsTest               # wasmJs tests only
+./kotlin build                     # compile all targets (Apple targets only build on macOS)
+./kotlin test -p jvm               # JVM tests
+./kotlin test -p jvm -m core       # one module
+./kotlin test -p android -p wasmJs -p linuxX64
+./kotlin test -p macosArm64 -p iosSimulatorArm64   # macOS
+./kotlin test -p mingwX64          # Windows
 
-# Single test class:
-./gradlew jvmTest --tests "org.meshtastic.mqtt.MqttEncoderDecoderTest"
+# Single test class (`./kotlin test --help` lists the filters):
+./kotlin test -m core -p jvm --include-classes org.meshtastic.mqtt.MqttEncoderDecoderTest
 
 # Single test method:
-./gradlew jvmTest --tests "org.meshtastic.mqtt.MqttEncoderDecoderTest.connectMinimal"
+./kotlin test -m core -p jvm --include-test org.meshtastic.mqtt.MqttEncoderDecoderTest.connectMinimal
 
 # Formatting & linting:
-./gradlew spotlessCheck            # check formatting
-./gradlew spotlessApply            # auto-fix formatting
-./gradlew detektAll                # static analysis (all Kotlin source sets)
+./kotlin check lint detekt         # ktlint, license headers, test names Kotlin/Native accepts, detekt
+./kotlin do lintFormat             # auto-format
 
-# Binary compatibility & coverage:
-./gradlew checkKotlinAbi           # verify public API hasn't changed
-./gradlew updateKotlinAbi          # regenerate API baseline after intentional changes
-./gradlew koverVerify              # check code coverage (≥80% enforced)
-./gradlew koverHtmlReport          # generate HTML coverage report
+# Binary compatibility:
+./kotlin check abi                 # after ./kotlin build, on macOS (reads every target's klib)
+./kotlin do updateAbi              # rewrite the dumps under each module's api/
+
+# Coverage (80% line coverage merged over the three libraries):
+./kotlin do koverAgent
+./kotlin test -m <module> -p jvm --jvm-args="$(cat build/kover/<module>.jvm-args)"   # per module, each with its own args
+./kotlin do koverReport            # writes build/kover/<module>.xml
+scripts/coverage-gate.sh
 
 # Documentation:
-./gradlew dokkaGeneratePublicationHtml  # generate aggregated API docs to build/dokka/html/
+./kotlin do dokka
+scripts/docs-site.sh build/site
 
-# Full baseline verification:
-./gradlew spotlessCheck detektAll allTests checkKotlinAbi koverVerify
+# Architecture boundary:
+scripts/check-architecture.sh
 
 # Publish locally:
-./gradlew publishToMavenLocal
+KOTLIN_CLI_JAVA_OPTIONS=-Dmaven.repo.local=<dir> ./kotlin publish mavenLocal
 ```
 
-> **`detektAll` vs `detekt`:** Always use `detektAll`. The detekt plugin's bare `detekt` task only knows the JVM-style `src/main/kotlin` layout, so in every module here it is `NO-SOURCE` and analyses nothing. `detektAll` (registered by the `mqtt.kmp.library` convention plugin) aggregates the per-source-set tasks — `detektMetadataCommonMain`, `detektJvmMain`, `detektJvmTest`, `detektAndroidMain`, `detektWasmJsMain`, `detektLinuxX64Main`, … — and is wired into `check`, so `build` covers it too.
+`./kotlin check` with no names also runs all tests. There is no js target. Samples:
+`./kotlin run -m desktop-app`, `./kotlin run -m android-app` (device or emulator),
+`./kotlin run -m web-app` (browser).
 
-> **`allTests` vs `test`:** Always use `allTests` — it is the KMP lifecycle task that correctly covers all source sets. The bare `test` task is ambiguous in KMP projects and Gradle may silently skip targets.
-
-Build system: Kotlin DSL (`build.gradle.kts`) with version catalog (`gradle/libs.versions.toml`).
+Build system: Kotlin Toolchain (`project.yaml`, `module.yaml`) with the version catalog
+`gradle/libs.versions.toml`, updated by Renovate. The `kotlin` wrapper is bumped by the nightly
+`toolchain-update.yml` workflow.
 
 <rules>
-- **No Framework Bleed:** NEVER import `java.*`, `android.*`, or any platform API in `commonMain`. Use KMP equivalents: `kotlinx.coroutines.sync.Mutex` for locks, `kotlinx.io` or Ktor's `ByteReadChannel`/`ByteWriteChannel` for I/O.
+- **No Framework Bleed:** NEVER import `java.*`, `android.*`, or any platform API in common `src/`. Use KMP equivalents: `kotlinx.coroutines.sync.Mutex` for locks, `kotlinx.io` or Ktor's `ByteReadChannel`/`ByteWriteChannel` for I/O.
 - **Dependency Discipline:** Zero dependencies beyond Ktor + kotlinx-coroutines + kotlinx-io-bytestring (already a transitive Ktor dependency). Check `gradle/libs.versions.toml` before adding anything. Prefer removing dependencies over adding them.
-- **Zero Lint Tolerance:** A task is incomplete if `detektAll` fails or `spotlessCheck` does not pass.
+- **Zero Lint Tolerance:** A task is incomplete if `./kotlin check lint detekt` does not pass.
 - **Spec Compliance:** Every packet encoder/decoder must match the byte-level layout in the OASIS MQTT 5.0 specification exactly. When in doubt, cite the relevant spec section number.
 - **Test Coverage:** Every new packet type, property, or protocol feature must have encode/decode round-trip tests with known byte sequences from the spec. QoS 2 flow tests must cover the full state machine including retransmission and session resumption.
-- **Internal by Default:** In `:core`, the public surface is `MqttClient`, `MqttConfig`, `MqttMessage`, `PublishProperties`, `MqttEndpoint`, `QoS`, `ConnectionState`, `ReasonCode`, `WillConfig`, `MqttLogger`, `MqttLogLevel`, `RetainHandling`, `AuthChallenge`, `MqttProtocolVersion`, the transport SPI (`MqttTransport`, `MqttTransportFactory` + its `plus` operator), the VBI framing helper (`VariableByteInt`, `VbiResult`), the convenience extensions (`messagesForTopic`, `messagesMatching`, `use`), and the `MqttClient(clientId) {}` factory. Everything else — including `MqttProperties` and the entire `MqttPacket` hierarchy — is `internal`. Transport modules add `TcpTransport`/`TcpTransportFactory` and `WebSocketTransport`/`WebSocketTransportFactory`. Enforced by the Konsist allowlist (ADR-0008) and `checkKotlinAbi`.
+- **Internal by Default:** In `:core`, the public surface is `MqttClient`, `MqttConfig`, `MqttMessage`, `PublishProperties`, `MqttEndpoint`, `QoS`, `ConnectionState`, `ReasonCode`, `WillConfig`, `MqttLogger`, `MqttLogLevel`, `RetainHandling`, `AuthChallenge`, `MqttProtocolVersion`, the transport SPI (`MqttTransport`, `MqttTransportFactory` + its `plus` operator), the VBI framing helper (`VariableByteInt`, `VbiResult`), the convenience extensions (`messagesForTopic`, `messagesMatching`, `use`), and the `MqttClient(clientId) {}` factory. Everything else — including `MqttProperties` and the entire `MqttPacket` hierarchy — is `internal`. Transport modules add `TcpTransport`/`TcpTransportFactory` and `WebSocketTransport`/`WebSocketTransportFactory`. Enforced by the Konsist allowlist (ADR-0008) and `./kotlin check abi`.
 - **Concurrency Safety:** Use `Mutex` for send operations (one packet on the wire at a time). Use `StateFlow`/`SharedFlow` for observable state. No shared mutable state. Use `Mutex`-guarded counters for packet ID allocation.
 - **Read Before Refactoring:** When a pattern contradicts best practices, analyze whether it is a deliberate design choice before proposing a change.
 </rules>
@@ -195,17 +217,20 @@ Honor the server's Receive Maximum property — do not exceed the allowed number
 ## Publishing
 
 - Group: `org.meshtastic`
-- Artifacts (one coordinate per module; the `mqtt.publishing` convention plugin derives the
-  artifactId as `mqtt-client-<module-name>`):
+- Publishing uses the Toolchain per `settings.publishing` in `published.module-template.yaml`; each
+  module sets its own `artifactId`, so the coordinates are:
   - `mqtt-client-core`
   - `mqtt-client-transport-tcp`
   - `mqtt-client-transport-ws`
-  - `mqtt-client-bom` (a `java-platform` BOM pinning the above to one version)
-- Supported project targets: JVM, Android, iOS (iosArm64, iosSimulatorArm64), macOS (macosArm64), Linux (linuxX64, linuxArm64), Windows (mingwX64), wasmJs (`:transport-tcp` omits wasmJs).
-- The vanniktech `maven-publish` plugin auto-creates per-target publications (e.g., `mqtt-client-core-jvm`, `mqtt-client-core-iosarm64`) and a root `kotlinMultiplatform` publication per module.
-- **Android publishing** requires the `android {}` block (Android Gradle KMP Library Plugin, `com.android.kotlin.multiplatform.library`) in each library module's `build.gradle.kts`. Configure `namespace`, `compileSdk`, and `minSdk` inside it. Without this, Android artifacts will not be published. `androidLibrary {}` is the deprecated name for the same block.
-- For Apple platforms, Maven publishes `.klib` artifacts. If XCFramework distribution is needed separately, that is a distinct build step (`assembleXCFramework`), not part of Maven publishing.
-- A release is a merged release PR plus a dispatch of `release.yml`, which creates the `vX.Y.Z` tag; see `RELEASING.md`. Record a changelog entry as a `changelog.d/<name>.<section>.md` fragment (format in `changelog.d/README.md`); never edit `CHANGELOG.md` in a PR. Cut sections with `scripts/changelog.sh`, never by re-rendering the file.
+  - `mqtt-client-bom` (a checked-in `bom/pom.xml` pinning the above to one version; the Toolchain
+    has no BOM product, so `scripts/bom-bundle.sh` signs it into a Central bundle in the release
+    job and it is uploaded by hand at https://central.sonatype.com/publishing after the modules
+    publish)
+- `scripts/set-version.sh <version>` sets `VERSION`, `published.module-template.yaml` and `bom/pom.xml` together.
+- Supported project targets: JVM, Android, iOS (iosArm64, iosSimulatorArm64), macOS (macosArm64), Linux (linuxX64, linuxArm64), Windows (mingwX64), wasmJs (`transport-tcp` omits wasmJs).
+- Each module publishes per-platform artifacts (e.g., `mqtt-client-core-jvm`, `mqtt-client-core-iosarm64`) plus a root artifact with `pom` packaging, and an AAR for Android.
+- For Apple platforms, Maven publishes `.klib` artifacts. The klib `unique_name` is `org.meshtastic:mqtt-client-<module>`. XCFramework distribution, if needed, is a separate build step.
+- A release is a merged `chore(release): X.Y.Z` PR opened by `prepare-release.yml`; merging it runs `release.yml`, which creates the `vX.Y.Z` tag; see `RELEASING.md`. Record a changelog entry as a `changelog.d/<name>.<section>.md` fragment (format in `changelog.d/README.md`); never edit `CHANGELOG.md` in a PR. Sections are cut with `scripts/changelog.sh`, never by re-rendering the file.
 
 <git_and_prs>
 - **Commit Format:** Conventional Commits — `<type>(<scope>): <subject>`.

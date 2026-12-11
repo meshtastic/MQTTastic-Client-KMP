@@ -1,0 +1,20 @@
+modules:
+  - core
+  - plugins/abi
+  - plugins/detekt
+  - plugins/dokka
+  - plugins/kover
+  - plugins/lint
+  - sample/android-app
+  - sample/desktop-app
+  - sample/shared
+  - sample/web-app
+  - transport-tcp
+  - transport-ws
+
+plugins:
+  - ./plugins/abi
+  - ./plugins/detekt
+  - ./plugins/dokka
+  - ./plugins/kover
+  - ./plugins/lint

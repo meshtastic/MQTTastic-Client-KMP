@@ -1,0 +1,47 @@
+product:
+  type: kmp/lib
+  platforms: [jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64, wasmJs]
+
+apply:
+  - //library.module-template.yaml
+
+# The targets on Ktor's CIO engine. src@cio holds the one CIO client builder and the TLS trust plumbing, so it may
+# only use API present on both the JVM and native sides.
+aliases:
+  - cio: [jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64]
+
+dependencies:
+  - //core: exported
+  - $libs.ktor.client.core
+  - $libs.ktor.client.websockets
+  # Exported: TLSConfigBuilder appears in WebSocketTransportFactory's public constructor.
+  - $libs.ktor.network.tls: exported
+
+dependencies@cio:
+  - $libs.ktor.client.cio
+
+dependencies@mingw:
+  - $libs.ktor.client.winhttp
+
+dependencies@wasmJs:
+  - $libs.ktor.client.js
+
+# A local wss:// server with a generated self-signed certificate, so the private-CA path is proven rather than
+# asserted. Netty, because ktor's server CIO engine has no HTTPS connector.
+test-dependencies@jvm:
+  - $libs.ktor.server.netty
+  - $libs.ktor.server.websockets
+  - $libs.ktor.network.tls.certificates
+
+settings:
+  android:
+    namespace: org.meshtastic.mqtt.transport.ws
+  publishing:
+    artifactId: mqtt-client-transport-ws
+    pom:
+      name: MQTTastic Client (transport-ws)
+      description: "A fully-featured MQTT 5.0 and 3.1.1 client library for Kotlin Multiplatform — module: transport-ws."
+
+settings@wasmJs:
+  kotlin:
+    freeCompilerArgs: [-Xir-per-module-output-name=MQTTastic-Client-KMP-transport-ws]

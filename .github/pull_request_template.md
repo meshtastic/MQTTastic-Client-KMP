@@ -12,7 +12,7 @@
 
 <!-- How was this tested? Which targets? -->
 
-- [ ] `./gradlew spotlessCheck detektAll allTests build` passes
+- [ ] `./kotlin check lint detekt` and `./kotlin test -p jvm` pass
 - [ ] New/updated tests cover the changes
 
 ## Related Issues
