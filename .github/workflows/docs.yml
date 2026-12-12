@@ -36,6 +36,8 @@ jobs:
         uses: meshtastic/kmp-toolchain/actions/kotlin-toolchain-setup@b9a68b8ba8bab7ca404c342abb994522e65124fd # main
         with:
           konan: false # JVM only
+          # CI saves the shared cache key; this JVM-only job would save it first without the Android build's dependencies.
+          save: false
 
       # The dokka plugin (plugins/dokka) reads each module against its JVM classpath and writes build/dokka/<module>.
       - name: Build documentation
