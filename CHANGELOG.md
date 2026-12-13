@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-13
+
+### Changed
+
+- A release notifies klibs.io, so each new version is listed there without waiting for its
+  Maven Central scan.
+
 ## [0.10.0] - 2026-12-11
 
 ### Breaking
@@ -480,7 +487,8 @@ run failed to build.
 - **CI/CD** — GitHub Actions workflows for build/test matrix and Maven Central publishing, [CodeQL](https://codeql.github.com/) security scanning (`java-kotlin` + `actions`, weekly, `security-and-quality` queries), and a release pipeline that ships sample app artifacts (`.apk`, linux-x64/arm64 `.deb`, `.dmg`, `.msi`, and a `wasmJs` browser zip) across a per-OS runner matrix
 - **Compose compiler metrics** — opt-in reports on the sample modules via `-PenableComposeMetrics=true`
 
-[Unreleased]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.2...v0.10.0
 [0.9.2]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/meshtastic/MQTTastic-Client-KMP/compare/v0.9.0...v0.9.1
