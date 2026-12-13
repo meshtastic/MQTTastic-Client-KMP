@@ -25,6 +25,7 @@ settings:
     mavenCentral:
       enabled: true
       publishingMode: manual
+      notifyKlibsIo: true
     pom:
       url: https://github.com/meshtastic/MQTTastic-Client-KMP
       licenses:
