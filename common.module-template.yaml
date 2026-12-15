@@ -18,3 +18,8 @@ plugins:
   lint:
     enabled: true
     licenseHeader: config/license-header.txt
+
+repositories:
+  # Maven Central directly, after the CI mirror (kotlin-toolchain-setup), for artifacts newer than its daily sync.
+  - id: central-direct
+    url: https://repo.maven.apache.org/maven2
