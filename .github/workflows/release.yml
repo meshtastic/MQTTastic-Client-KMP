@@ -313,7 +313,7 @@ jobs:
 
       - name: Create or update the GitHub Release
         if: env.DRY_RUN != 'true'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: v${{ steps.version.outputs.version }}
@@ -370,7 +370,7 @@ jobs:
           (cd build/tasks/_web-app_buildWasmJsAppWasmJsRelease && zip -qr "$GITHUB_WORKSPACE/release-assets/mqtt-sample-web-wasmjs.zip" .)
 
       - name: Attach to the GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ needs.resolve.outputs.version }}
           files: release-assets/*
@@ -412,7 +412,7 @@ jobs:
           upload-artifact: true
 
       - name: Attach SBOMs to the GitHub Release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ needs.resolve.outputs.version }}
           files: |
