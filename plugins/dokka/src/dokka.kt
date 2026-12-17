@@ -30,11 +30,15 @@ fun dokkaHtml(
     val src = Path.of(moduleDirPath, "src")
     val includes = settings.includes.map { Path.of(moduleDirPath, it) }
     includes.forEach { check(it.isRegularFile()) { "dokka: no such file to include: $it" } }
+    val name = settings.moduleName ?: moduleName
+    val sourceLinks = settings.sourceUrl?.let {
+        """, "sourceLinks": [{"localDirectory": ${src.toString().json()}, "remoteUrl": ${it.json()}, "remoteLineSuffix": "#L"}]"""
+    }.orEmpty()
     val config = configDir.createDirectories().resolve("dokka.json")
     config.writeText(
         """
         {
-          "moduleName": ${moduleName.json()},
+          "moduleName": ${name.json()},
           "outputDir": ${out.toString().json()},
           "pluginsClasspath": [${pluginsClasspath.resolvedFiles.joinToString { it.toString().json() }}],
           "sourceSets": [{
@@ -43,7 +47,7 @@ fun dokkaHtml(
             "analysisPlatform": "jvm",
             "sourceRoots": [${src.toString().json()}],
             "classpath": [${classpath.resolvedFiles.joinToString { it.toString().json() }}],
-            "includes": [${includes.joinToString { it.toString().json() }}]
+            "includes": [${includes.joinToString { it.toString().json() }}]$sourceLinks
           }]
         }
         """.trimIndent(),

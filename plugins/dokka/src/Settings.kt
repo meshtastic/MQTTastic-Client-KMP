@@ -10,4 +10,10 @@ interface Settings {
      * on the module and package pages.
      */
     val includes: List<String> get() = emptyList()
+
+    /** The name the pages show and `# Module <name>` matches; the module's own name when unset. */
+    val moduleName: String?
+
+    /** The web URL of the module's `src` directory, such as a GitHub blob URL; each declaration links to its line there. */
+    val sourceUrl: String?
 }

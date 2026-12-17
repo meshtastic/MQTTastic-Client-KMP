@@ -1,9 +1,6 @@
 # detekt rules for MQTTastic, layered on detekt's defaults (buildUponDefaultConfig). Only settings that fit a rule to
 # this project live here; a finding is fixed in code, not switched off.
 
-build:
-  maxIssues: 0
-
 complexity:
   CyclomaticComplexMethod:
     # The codecs dispatch with exhaustive `when` over the sealed packet hierarchy (ADR-0003): one simple branch per
