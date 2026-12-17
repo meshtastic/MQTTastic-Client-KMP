@@ -11,4 +11,7 @@ interface Settings {
 
     /** File names left out of lint, such as generated sources their generator already formats. */
     val excludes: List<String> get() = emptyList()
+
+    /** `kotlinlang`, `google` or `meta`: format with ktfmt in that style before ktlint, as Spotless chains them. */
+    val ktfmt: String?
 }

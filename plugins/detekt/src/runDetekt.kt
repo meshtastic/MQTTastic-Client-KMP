@@ -1,7 +1,7 @@
 /*
  * Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license,
  * in LICENSE in this directory.
- * Modified for meshtastic/toolchain-plugins: scans every src and test directory, optional formatting rules.
+ * Modified for meshtastic/kmp-toolchain: scans every src and test directory, optional formatting rules.
  */
 package org.meshtastic.toolchain.detekt
 
@@ -23,6 +23,7 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.pathString
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 private enum class Mode { Check, Baseline, Format }
@@ -52,12 +53,24 @@ fun runDetectForFormat(
     runDetekt(settings, Path.of(moduleDir), detektClasspath, outputXmlReport, Mode.Format)
 }
 
-private fun sourceDirs(moduleDir: Path, includeTests: Boolean): List<Path> = moduleDir.listDirectoryEntries()
-    .filter { dir ->
-        dir.isDirectory() && listOfNotNull("src", "test".takeIf { includeTests })
-            .any { dir.name == it || dir.name.startsWith("$it@") }
-    }
-    .sorted()
+private val MAVEN_LIKE = Regex("""^layout:\s*["']?maven-like["']?\s*(#.*)?$""", RegexOption.MULTILINE)
+
+private fun sourceDirs(moduleDir: Path, includeTests: Boolean, sourceSets: List<String>): List<Path> {
+    val mavenLike = moduleDir.resolve("module.yaml").takeIf { it.isRegularFile() }?.readText()
+        ?.let { MAVEN_LIKE.containsMatchIn(it) } == true
+    return moduleDir.listDirectoryEntries()
+        .filter { dir ->
+            dir.isDirectory() && listOfNotNull("src", "test".takeIf { includeTests })
+                .any { dir.name == it || dir.name.startsWith("$it@") }
+        }
+        .filter { sourceSets.isEmpty() || it.name in sourceSets }
+        .flatMap { dir -> if (mavenLike && dir.name == "src") mavenLikeSourceSets(dir, includeTests) else listOf(dir) }
+        .sorted()
+}
+
+// `layout: maven-like` keeps every source set under src/: src/main, and tests as src/test or src/testFixtures.
+private fun mavenLikeSourceSets(src: Path, includeTests: Boolean): List<Path> = src.listDirectoryEntries()
+    .filter { it.isDirectory() && (includeTests || !it.name.startsWith("test")) }
 
 private fun runDetekt(
     settings: Settings,
@@ -66,8 +79,7 @@ private fun runDetekt(
     outputXmlReport: Path?,
     mode: Mode,
 ) {
-    val dirs = sourceDirs(moduleDir, settings.includeTests)
-        .filter { settings.sourceSets.isEmpty() || it.name in settings.sourceSets }
+    val dirs = sourceDirs(moduleDir, settings.includeTests, settings.sourceSets)
     if (dirs.isEmpty()) return
     outputXmlReport?.createParentDirectories()
     val baselineFile = moduleDir.resolve(settings.baselineFile)
@@ -77,10 +89,10 @@ private fun runDetekt(
     val args = buildList {
         add(DETEKT_MAIN_CLASS)
         add("--input")
-        add(dirs.joinToString(",")) // detekt's --input is comma-separated
+        add(dirs.joinToString(File.pathSeparator)) // detekt 2 splits --input and --config on the path separator
         // detekt reads several configs with the last one winning, so the user's config layers on the defaults.
         val configs = listOfNotNull(defaults?.pathString, settings.configFile?.pathString)
-        if (configs.isNotEmpty()) { add("--config"); add(configs.joinToString(",")) }
+        if (configs.isNotEmpty()) { add("--config"); add(configs.joinToString(File.pathSeparator)) }
         // The patched copy holds only the core defaults; the formatting rule set's defaults still come from detekt.
         if (defaults != null) add("--build-upon-default-config")
         if (mode == Mode.Baseline) {
@@ -90,12 +102,13 @@ private fun runDetekt(
             add("--baseline"); add(baselineFile.pathString)
         }
         if (mode == Mode.Format) add("--auto-correct")
-        if (outputXmlReport != null) { add("--report"); add("xml:$outputXmlReport") }
+        if (outputXmlReport != null) { add("--report"); add("checkstyle:$outputXmlReport") }
     }
 
-    // The formatting jar enables its rule set just by being on the classpath, so it is left off unless asked for.
+    // A rule-set jar enables its rules just by being on the classpath, so each is left off unless asked for.
     val classpath = detektClasspath.resolvedFiles
-        .filter { settings.formatting || !it.fileName.toString().startsWith("detekt-formatting") }
+        .filter { settings.formatting || !it.fileName.toString().startsWith("detekt-rules-ktlint-wrapper") }
+        .filter { settings.composeRules || "/io/nlopez/compose/rules/" !in it.pathString.replace('\\', '/') }
     val commandLine = buildList {
         add(ProcessHandle.current().info().command().orElse("java"))
         add("-cp")
@@ -141,4 +154,4 @@ private fun defaultConfigWithTestDirs(detektClasspath: Classpath): Path {
     return Files.createTempFile("detekt-defaults", ".yml").also { it.writeText(patched) }
 }
 
-private const val DETEKT_MAIN_CLASS = "io.gitlab.arturbosch.detekt.cli.Main"
+private const val DETEKT_MAIN_CLASS = "dev.detekt.cli.Main"
