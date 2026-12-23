@@ -1,6 +1,6 @@
 # Vendored from meshtastic/kmp-toolchain by scripts/sync-toolchain-plugins.sh; check with `scripts/sync-toolchain-plugins.sh --check`.
-ref v0.3.5
-commit a02ae766edf7340283cd8371aed6972c53599041
+ref b3ba010c469ca91e6dc4e64dd7dee26a23146db0
+commit b3ba010c469ca91e6dc4e64dd7dee26a23146db0
 plugin abi
 plugin detekt
 plugin dokka
@@ -29,7 +29,7 @@ e740c209fdc919fa7f5a32f8964c9097a4ab88b2bbe3cf523080b0c96cc3c0ec  plugins/dokka/
 8c2cda0e8277abfb0f5093bac511e831ad1e7c69d1b8edfb096aa00137735b82  plugins/kover/src/kover.kt
 2791f47db3de608376b57b45a7a2602833e083f360a3e374f70d9675f3b5b4d0  plugins/lint/.gitattributes
 ef3227e28e8bebf1c9de9927de8bda5dff3996a970b4d95cf1b00089487376c0  plugins/lint/module.yaml
-1146d90637d9761bf0b72e848137fc4a8ffd2bc10694eff019e6e9991d3b8e46  plugins/lint/plugin.yaml
-5de7e7495264e56917183a3bc68716f0af4ff23993e147bc27757e58bc60facd  plugins/lint/src/Settings.kt
-c6b72f9e714024fcce6b3fb3f4a658766daf539749263cd6b84e176ad83fc99f  plugins/lint/src/lint.kt
+e20f0615796bfdc9a46acab41283d008e4ced98d50f27ea4bc2f10327d8bee75  plugins/lint/plugin.yaml
+3b3d89aedd41cfb43f1a5778d438c1dbec6a6256854d9eaf6aca635d224243ac  plugins/lint/src/Settings.kt
+76f8237c8283ca75d0fae83a1359cb9d47e03384fbf93ad1ec81c41ab655ac1c  plugins/lint/src/lint.kt
 8100e2acdc52e457b5af8b8f985058b1f20676a558b5410e0c0c7f6dc9cfa2df  scripts/sync-toolchain-plugins.sh
