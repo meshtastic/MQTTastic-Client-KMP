@@ -628,15 +628,19 @@ private fun parseBareServerReference(
     val host = if (hasPort) reference.substring(0, colonIdx) else reference
 
     return when (original) {
-        is MqttEndpoint.Tcp -> MqttEndpoint.Tcp(host = host, port = port ?: original.port, tls = original.tls)
+        is MqttEndpoint.Tcp -> {
+            MqttEndpoint.Tcp(host = host, port = port ?: original.port, tls = original.tls)
+        }
 
-        is MqttEndpoint.WebSocket -> throw IllegalArgumentException(
-            if (hasPort) {
-                "Cannot derive WebSocket URL from bare host:port: $reference"
-            } else {
-                "Cannot derive WebSocket URL from bare hostname: $reference"
-            },
-        )
+        is MqttEndpoint.WebSocket -> {
+            throw IllegalArgumentException(
+                if (hasPort) {
+                    "Cannot derive WebSocket URL from bare host:port: $reference"
+                } else {
+                    "Cannot derive WebSocket URL from bare hostname: $reference"
+                },
+            )
+        }
     }
 }
 

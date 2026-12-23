@@ -39,7 +39,7 @@ class MqttLoggerTest {
                 throwable: Throwable?,
             ) = handler(level, tag, message, throwable)
         }
-    // --- MqttLogLevel ordering ---
+        // --- MqttLogLevel ordering ---
 
     @Test
     fun logLevelOrderingIsCorrect() {
