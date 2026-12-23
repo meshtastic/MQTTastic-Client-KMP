@@ -17,6 +17,7 @@ plugins:
     buildUponDefaultConfig: true
   lint:
     enabled: true
+    ktrs: true
     licenseHeader: config/license-header.txt
 
 repositories:

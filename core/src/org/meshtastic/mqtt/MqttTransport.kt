@@ -145,17 +145,27 @@ public sealed interface MqttEndpoint {
             val rest = uri.substring(colonSlashSlash + SCHEME_SEPARATOR.length)
 
             return when (scheme) {
-                "tcp", "mqtt" -> parseTcp(rest, tls = false, defaultPort = 1883)
+                "tcp", "mqtt" -> {
+                    parseTcp(rest, tls = false, defaultPort = 1883)
+                }
 
-                "ssl", "mqtts", "tls" -> parseTcp(rest, tls = true, defaultPort = 8883)
+                "ssl", "mqtts", "tls" -> {
+                    parseTcp(rest, tls = true, defaultPort = 8883)
+                }
 
-                "ws" -> WebSocket(url = uri)
+                "ws" -> {
+                    WebSocket(url = uri)
+                }
 
-                "wss" -> WebSocket(url = uri)
+                "wss" -> {
+                    WebSocket(url = uri)
+                }
 
-                else -> throw IllegalArgumentException(
-                    "Unsupported MQTT URI scheme '$scheme'. Use tcp://, ssl://, ws://, or wss://",
-                )
+                else -> {
+                    throw IllegalArgumentException(
+                        "Unsupported MQTT URI scheme '$scheme'. Use tcp://, ssl://, ws://, or wss://",
+                    )
+                }
             }
         }
 
