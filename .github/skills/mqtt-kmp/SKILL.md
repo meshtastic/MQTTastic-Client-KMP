@@ -1,6 +1,6 @@
 ---
 name: mqtt-kmp
-description: 'MQTTastic Client KMP — Kotlin Multiplatform MQTT 5.0 client library project knowledge'
+description: 'Use when changing MQTTastic-Client-KMP: packet encoding, client state, transports, targets or the public API. Module map, build commands and the MQTT 5.0 rules the code must keep.'
 ---
 
 # MQTTastic Client KMP
