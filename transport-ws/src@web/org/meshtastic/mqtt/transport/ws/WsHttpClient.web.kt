@@ -22,7 +22,7 @@ import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.network.tls.TLSConfigBuilder
 
 /**
- * Js engine — browser (wasmJs).
+ * Js engine — the browser and Node, shared by js and wasmJs.
  *
  * [configureTls] is ignored: a browser page cannot influence TLS trust in any way. Documented
  * in `Module.md`.

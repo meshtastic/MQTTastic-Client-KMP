@@ -1,0 +1,1 @@
+- `mqtt-client-core` and `mqtt-client-transport-ws` publish a Kotlin/JS (`js`) variant beside `wasmJs`.

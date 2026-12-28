@@ -1,6 +1,6 @@
 product:
   type: kmp/lib
-  # No wasmJs: a browser has no raw TCP sockets.
+  # No js or wasmJs: a browser has no raw TCP sockets.
   platforms: [jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64]
 
 apply:

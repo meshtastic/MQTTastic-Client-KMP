@@ -47,7 +47,7 @@ The added trust applies only to this MQTT connection — unlike Android's app-wi
 Android actuals of `TLSConfigBuilder`; on Apple, Linux, and Windows the lambda still runs, but
 `TLSConfigBuilder` exposes a different set of properties there.
 
-Available on JVM, Android, iOS, macOS, Linux, and Windows. Not available on the browser (wasmJs) —
+Available on JVM, Android, iOS, macOS, Linux, and Windows. Not available on the browser (js and wasmJs) —
 use `mqtt-client-transport-ws` there.
 
 `mqtt-client-transport-ws`'s `WebSocketTransportFactory` accepts the identical hook against the same

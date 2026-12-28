@@ -75,7 +75,7 @@ import kotlin.concurrent.Volatile
  * // TCP with TLS
  * client.connect(MqttEndpoint.Tcp("broker.example.com", port = 8883, tls = true))
  *
- * // WebSocket (wasmJs / browser)
+ * // WebSocket (js and wasmJs / browser)
  * client.connect(MqttEndpoint.WebSocket("wss://broker.example.com/mqtt"))
  *
  * // Parse from URI string

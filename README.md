@@ -21,7 +21,7 @@ A fully-featured **MQTT 5.0 and 3.1.1** client library for **Kotlin Multiplatfor
 
 - 📦 **Full MQTT 5.0 + 3.1.1** — all 15 packet types, properties, reason codes, and enhanced auth (5.0); backward-compatible 3.1.1 support
 - 🔄 **All QoS levels** — QoS 0, 1, and 2 with complete state machine handling
-- 🌍 **True multiplatform** — one codebase, 9 targets (see [Platform Support](#platform-support))
+- 🌍 **True multiplatform** — one codebase, 10 targets (see [Platform Support](#platform-support))
 - 🔒 **TLS/SSL** — secure connections on all native/JVM targets
 - 🌐 **WebSocket** — binary WebSocket transport on all platforms (behind LBs, CDNs, firewalls)
 - ⚡ **Coroutines-first** — `suspend` functions and `Flow`-based message delivery
@@ -50,11 +50,11 @@ A fully-featured **MQTT 5.0 and 3.1.1** client library for **Kotlin Multiplatfor
 | macOS | `macosArm64` | TCP/TLS, WebSocket | ✅ |
 | Linux | `linuxX64`, `linuxArm64` | TCP/TLS, WebSocket | ✅ |
 | Windows | `mingwX64` | TCP/TLS, WebSocket | ✅ |
-| Browser | `wasmJs` | WebSocket | ✅ |
+| Browser | `js`, `wasmJs` | WebSocket | ✅ |
 
 ## Architecture
 
-All protocol logic — packet encoding/decoding, the client state machine, QoS flows, and property handling — lives in the **`mqtt-client-core`** module as pure common Kotlin, with **zero** transport dependencies. Each transport ships as its own artifact, so a consumer pulls in only what it uses. Every bug fix, feature, and optimization in core applies to all 9 targets simultaneously.
+All protocol logic — packet encoding/decoding, the client state machine, QoS flows, and property handling — lives in the **`mqtt-client-core`** module as pure common Kotlin, with **zero** transport dependencies. Each transport ships as its own artifact, so a consumer pulls in only what it uses. Every bug fix, feature, and optimization in core applies to all 10 targets simultaneously.
 
 ```
 ┌─────────────────────────────────────────────┐
@@ -110,7 +110,7 @@ val client = MqttClient("my-client") {
 }
 ```
 
-> **Browser (wasmJs)** can only use `mqtt-client-transport-ws` — raw TCP is unavailable there.
+> **Browser (js and wasmJs)** can only use `mqtt-client-transport-ws` — raw TCP is unavailable there.
 
 <details>
 <summary>Groovy DSL</summary>

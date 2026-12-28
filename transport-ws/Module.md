@@ -55,7 +55,7 @@ Where the hook takes effect depends on the platform's ktor engine:
 | JVM, Android | CIO | Honoured; `trustManager` available |
 | iOS, macOS, Linux | CIO | Invoked, but `TLSConfigBuilder` has no `trustManager` there |
 | Windows | WinHttp | **Ignored** — the engine exposes no TLS-configuration surface |
-| Browser (wasmJs) | Js | **Ignored** — a page cannot influence TLS trust |
+| Browser (js, wasmJs) | Js | **Ignored** — a page cannot influence TLS trust |
 
 The two ignored cases are deliberately silent so that shared common code can pass the hook
 unconditionally. On Windows in particular, a private CA must be installed in the system
@@ -75,5 +75,5 @@ identical SNI/name-verification behaviour — the TCP transport omits SNI for th
 WebSocket transport sends it. IP-only private brokers are a common target for this feature, so this
 is worth knowing before you rely on parity between the two.
 
-Available on every target, including the browser (wasmJs) — where it is the only supported
+Available on every target, including the browser (js and wasmJs) — where it is the only supported
 transport.

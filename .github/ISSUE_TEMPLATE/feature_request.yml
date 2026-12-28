@@ -45,6 +45,7 @@ body:
         - macOS
         - Linux
         - Windows
+        - Browser (js)
         - Browser (wasmJs)
     validations:
       required: false

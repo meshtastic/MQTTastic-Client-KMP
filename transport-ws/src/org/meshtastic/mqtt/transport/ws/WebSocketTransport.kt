@@ -33,10 +33,10 @@ import org.meshtastic.mqtt.MqttTransport
 import org.meshtastic.mqtt.MqttTransportFactory
 
 /**
- * WebSocket-based [MqttTransport] for all platforms, including the browser (wasmJs).
+ * WebSocket-based [MqttTransport] for all platforms, including the browser (js and wasmJs).
  *
  * Uses Ktor's multiplatform HttpClient with a per-platform engine (CIO on JVM/Android/Apple/Linux,
- * WinHttp on Windows, Js on wasmJs/browser). One binary WebSocket frame = one complete MQTT packet,
+ * WinHttp on Windows, Js on js and wasmJs). One binary WebSocket frame = one complete MQTT packet,
  * so no stream parsing is needed — the WebSocket layer handles framing.
  *
  * @param configureTls optional hook applied to the engine's TLS configuration before platform
@@ -157,7 +157,7 @@ private const val CLOSE_QUIESCE_TIMEOUT_MS = 2_000L
  *
  * Add `org.meshtastic:mqtt-client-transport-ws` and pass an instance to
  * [org.meshtastic.mqtt.MqttConfig.Builder.transportFactory]. This is the only transport available
- * on the browser (wasmJs) target.
+ * on the browser (js and wasmJs) targets.
  *
  * To trust a broker whose certificate chain is not in the platform CA store — a private or
  * self-signed CA — supply [configureTls]. The scope is this MQTT connection only, unlike Android's

@@ -21,7 +21,7 @@ env:
   KOTLIN_CLI_NO_WELCOME_BANNER: 1
 
 jobs:
-  # Lint, the full build, every test that executes on Linux (JVM, Android host, wasmJs, linuxX64), and Kover.
+  # Lint, the full build, every test that executes on Linux (JVM, Android host, js, wasmJs, linuxX64), and Kover.
   linux:
     name: Quality gate & Linux tests (JVM/Android/Wasm/linuxX64)
     runs-on: ubuntu-latest
@@ -86,6 +86,10 @@ jobs:
         with:
           title: "Android host, wasmJs, linuxX64"
           args: -p android -p wasmJs -p linuxX64
+
+      # The Toolchain links the js test executables but has no task that runs them.
+      - name: Tests (js, Node)
+        run: scripts/js-test.sh
 
       - name: Coverage reports (Kover XML)
         run: |

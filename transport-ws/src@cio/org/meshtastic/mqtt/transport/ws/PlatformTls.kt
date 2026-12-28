@@ -31,7 +31,7 @@ import io.ktor.network.tls.TLSConfigBuilder
  * On JVM, Apple, and Linux this is a no-op — the platform default suffices, and non-JVM
  * `TLSConfigBuilder` has no `trustManager` property at all.
  *
- * **Sibling copy.** `:transport-ws` cannot depend on `:transport-tcp` — that module has no wasmJs
+ * **Sibling copy.** `:transport-ws` cannot depend on `:transport-tcp` — that module has no js or wasmJs
  * target, and WS-only consumers should not pull a TCP artifact — so this logic is deliberately
  * duplicated from
  * `transport-tcp/src/org/meshtastic/mqtt/transport/tcp/PlatformTls.kt` and its

@@ -8,13 +8,13 @@ description: 'Use when changing MQTTastic-Client-KMP: packet encoding, client st
 ## Project Facts
 - **Language:** Kotlin Multiplatform (version in `common.module-template.yaml`)
 - **Build:** JetBrains Kotlin Toolchain (`./kotlin`, `project.yaml`, `module.yaml`); version catalog at `gradle/libs.versions.toml`
-- **Targets:** jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64, wasmJs
+- **Targets:** jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64, js, wasmJs
 - **Dependencies:** Ktor, kotlinx-coroutines, kotlinx-io-bytestring (zero external deps beyond these); versions in `gradle/libs.versions.toml`
 - **Protocol:** Full MQTT 5.0 and 3.1.1 (all 15 packet types, QoS 0/1/2, enhanced auth, topic aliases, flow control)
 
 ## Architecture
 - `core/src` - ALL protocol logic (packets, codec, client, connection, properties) and the public transport SPI
-- `transport-tcp` - TCP transport (ktor-network), all platforms except wasmJs
+- `transport-tcp` - TCP transport (ktor-network), all platforms except js and wasmJs
 - `transport-ws` - WebSocket transport (ktor-client-websockets), all platforms including browser
 - `MqttTransport` / `MqttTransportFactory` - public SPI in `core`, the sole platform abstraction boundary
 - Public API: `MqttClient`, `MqttConfig`, `MqttMessage`, `QoS`, `ConnectionState`, `ReasonCode`, `MqttEndpoint`

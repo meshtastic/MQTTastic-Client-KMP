@@ -125,10 +125,10 @@ client.use {
 |---|---|---|
 | `tcp://host:port` | Plain TCP | JVM, Android, iOS, macOS, Linux, Windows |
 | `tls://host:port` or `ssl://host:port` | TCP + TLS | JVM, Android, iOS, macOS, Linux, Windows |
-| `ws://host:port/path` | WebSocket | All platforms including `wasmJs` |
-| `wss://host:port/path` | WebSocket + TLS | All platforms including `wasmJs` |
+| `ws://host:port/path` | WebSocket | All platforms including `js` and `wasmJs` |
+| `wss://host:port/path` | WebSocket + TLS | All platforms including `js` and `wasmJs` |
 
-Attempting `tcp://…` or `tls://…` on `wasmJs` raises `IllegalArgumentException` — the browser can't open raw sockets.
+Attempting `tcp://…` or `tls://…` on `js` or `wasmJs` raises `IllegalArgumentException` — the browser can't open raw sockets.
 
 ## Error handling
 

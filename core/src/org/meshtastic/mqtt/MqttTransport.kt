@@ -56,7 +56,7 @@ public interface MqttTransport {
  * Used as the argument to [MqttClient.connect] to specify the broker's address and transport.
  * Two transport types are supported, each as a sealed subclass:
  * - [Tcp] — raw TCP socket (optionally with TLS), available on JVM, Android, iOS, macOS, Linux, Windows.
- * - [WebSocket] — binary WebSocket frames, available on **all** platforms including browser/wasmJs.
+ * - [WebSocket] — binary WebSocket frames, available on **all** platforms including browser (js and wasmJs).
  *
  * ## Example
  * ```kotlin

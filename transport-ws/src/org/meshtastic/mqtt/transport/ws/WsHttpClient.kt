@@ -27,7 +27,7 @@ import io.ktor.network.tls.TLSConfigBuilder
  * the engine, and a star-projected `HttpClientConfig<*>` cannot reach `engine { }` at all.
  *
  * [configureTls] is honoured only where the engine exposes a TLS configuration — CIO, on JVM,
- * Android, Apple, and Linux. On Windows (WinHttp) and in the browser (wasmJs / Js) it is
+ * Android, Apple, and Linux. On Windows (WinHttp) and in the browser (js and wasmJs / Js) it is
  * silently ignored: WinHttp exposes no TLS-config surface and the browser cannot influence
  * trust at all.
  *

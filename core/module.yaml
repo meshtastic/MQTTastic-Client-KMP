@@ -1,6 +1,6 @@
 product:
   type: kmp/lib
-  platforms: [jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64, wasmJs]
+  platforms: [jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64, js, wasmJs]
 
 apply:
   - //library.module-template.yaml
@@ -24,8 +24,11 @@ settings:
       name: MQTTastic Client (core)
       description: "A fully-featured MQTT 5.0 and 3.1.1 client library for Kotlin Multiplatform — module: core."
 
-# A consumer's wasm build names this module's output as it did when Gradle built the library. The tests link under
-# the same name.
+# A consumer's wasm build names this module's output as it did when Gradle built the library, and a js build names
+# it the same way. The tests link under the same name.
+settings@js:
+  kotlin:
+    freeCompilerArgs: [-Xir-per-module-output-name=MQTTastic-Client-KMP-core]
 settings@wasmJs:
   kotlin:
     freeCompilerArgs: [-Xir-per-module-output-name=MQTTastic-Client-KMP-core]
