@@ -34,7 +34,7 @@ internal actual fun buildWsHttpClient(
     configureTls: (TLSConfigBuilder.() -> Unit)?,
 ): HttpClient =
     HttpClient(Js) {
-        install(WebSockets) {
-            this.maxFrameSize = maxFrameSize
-        }
+        // No maxFrameSize: the Js session throws from its setter, which fails every connection.
+        // WebSocketTransport.receive() enforces the cap.
+        install(WebSockets)
     }
