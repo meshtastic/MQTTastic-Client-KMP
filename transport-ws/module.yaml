@@ -33,6 +33,11 @@ test-dependencies@jvm:
   - $libs.ktor.server.websockets
   - $libs.ktor.network.tls.certificates
 
+# Toolchain 0.15.0 links the Ktor Js engine on js only with kotlinx-browser declared directly; without it connect
+# throws IrLinkageError.
+test-dependencies@js:
+  - $libs.kotlinx.browser
+
 settings:
   android:
     namespace: org.meshtastic.mqtt.transport.ws

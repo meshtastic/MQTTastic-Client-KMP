@@ -19,6 +19,7 @@ package org.meshtastic.mqtt.transport.ws
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.webSocketSession
+import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 import io.ktor.network.tls.TLSConfigBuilder
 import io.ktor.websocket.Frame
@@ -66,12 +67,25 @@ public class WebSocketTransport(
         val httpClient = buildWsHttpClient(Url(endpoint.url).host, MAX_FRAME_SIZE, configureTls)
         client = httpClient
 
-        val wsSession =
-            httpClient.webSocketSession(endpoint.url) {
-                headers.append("Sec-WebSocket-Protocol", endpoint.protocols.joinToString(", "))
-            }
-        session = wsSession
+        session = openSession(httpClient, endpoint)
     }
+
+    private suspend fun openSession(
+        httpClient: HttpClient,
+        endpoint: MqttEndpoint.WebSocket,
+    ): DefaultClientWebSocketSession =
+        try {
+            httpClient.webSocketSession(endpoint.url) {
+                // One value per protocol: the Js engine hands each value to the socket as one sub-protocol.
+                endpoint.protocols.forEach { headers.append(HttpHeaders.SecWebSocketProtocol, it) }
+            }
+        } catch (
+            // A JavaScript error on js or wasmJs is neither Exception nor Error, and callers only catch Exception.
+            @Suppress("TooGenericExceptionCaught") e: Throwable,
+        ) {
+            if (e is Exception || e is Error) throw e
+            throw IllegalStateException("WebSocket connect failed: ${e.message}", e)
+        }
 
     override suspend fun send(bytes: ByteArray) {
         sendMutex.withLock {
