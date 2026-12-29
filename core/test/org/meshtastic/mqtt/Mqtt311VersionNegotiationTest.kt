@@ -348,6 +348,35 @@ class Mqtt311VersionNegotiationTest {
         }
 
     @Test
+    fun httpReplyIsAProtocolErrorWithoutFallback() =
+        runTest {
+            var transportsCreated = 0
+            val transport = FakeTransport(MqttProtocolVersion.V5_0)
+            transport.enqueueReceive("HTTP/1.1 400 Bad Request\r\nServer: nginx\r\n".encodeToByteArray())
+
+            val config =
+                MqttConfig(
+                    clientId = "test-client",
+                    keepAliveSeconds = 0,
+                    negotiateVersion = true,
+                )
+            val client =
+                MqttClient(config, this) {
+                    transportsCreated++
+                    transport
+                }
+
+            val error =
+                assertFailsWith<MqttException.ProtocolError> {
+                    client.connect(endpoint)
+                }
+            assertTrue("HTTP" in error.message.orEmpty(), "message should name HTTP: ${error.message}")
+            assertEquals(1, transportsCreated)
+
+            client.close()
+        }
+
+    @Test
     fun noFallbackOnSilentCloseWhenNegotiateVersionDisabled() =
         runTest {
             var transportsCreated = 0
