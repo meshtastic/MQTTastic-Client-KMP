@@ -26,8 +26,6 @@ import org.meshtastic.mqtt.packet.ConnAck
 import org.meshtastic.mqtt.packet.decodePacket
 import kotlin.coroutines.cancellation.CancellationException
 
-private const val HTTP_PREFIX = "HTTP/"
-
 /** The CONNECT/CONNACK handshake (§3.1, §3.2) and what it starts: capabilities, flow control, read loop, keepalive. */
 internal class Handshake(
     env: ConnectionEnv,
@@ -147,7 +145,6 @@ internal class Handshake(
         withTimeout(MqttConnection.ACK_TIMEOUT_MS) {
             while (true) {
                 val responseBytes = transport.receive()
-                requireNotHttp(responseBytes)
                 val response = decodePacket(responseBytes, version)
 
                 when (response) {
@@ -180,21 +177,6 @@ internal class Handshake(
             error("Unreachable")
         }
 
-    // 'H' parses as a PUBACK fixed header with illegal flags, so without this a web server's reply reads as a
-    // broker closing on MQTT 5.0 and costs a pointless 3.1.1 attempt.
-    private fun requireNotHttp(response: ByteArray) {
-        val isHttp =
-            response.size >= HTTP_PREFIX.length &&
-                HTTP_PREFIX.indices.all { response[it] == HTTP_PREFIX[it].code.toByte() }
-        if (isHttp) {
-            throw MqttConnectionException(
-                ReasonCode.PROTOCOL_ERROR,
-                "The server answered with HTTP, not MQTT: check the broker port",
-                failure = ConnectFailure.PROTOCOL_VIOLATION,
-            )
-        }
-    }
-
     /**
      * Release the socket and map [error] to the exception [establish]'s caller should see.
      *
@@ -206,6 +188,17 @@ internal class Handshake(
             is MqttConnectionException -> {
                 abandon()
                 error
+            }
+
+            is MqttException.ProtocolError -> {
+                // The peer answered, so this is not the silent close that calls for an MQTT 3.1.1 attempt.
+                abandon()
+                MqttConnectionException(
+                    error.reasonCode,
+                    error.message ?: "Protocol error during connect",
+                    error,
+                    failure = ConnectFailure.PROTOCOL_VIOLATION,
+                )
             }
 
             is TimeoutCancellationException -> {

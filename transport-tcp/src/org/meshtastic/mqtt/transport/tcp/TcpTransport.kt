@@ -40,8 +40,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.meshtastic.mqtt.MqttEndpoint
+import org.meshtastic.mqtt.MqttException
 import org.meshtastic.mqtt.MqttTransport
 import org.meshtastic.mqtt.MqttTransportFactory
+import org.meshtastic.mqtt.ReasonCode
 import org.meshtastic.mqtt.packet.VariableByteInt
 
 /**
@@ -169,16 +171,19 @@ public class TcpTransport(
     /**
      * Reads one complete MQTT packet from the TCP stream.
      *
-     * 1. Read the fixed header byte (packet type + flags).
+     * 1. Read the fixed header byte (packet type + flags), and stop if no MQTT packet starts with it.
      * 2. Read the Variable Byte Integer remaining length (1–4 bytes).
      * 3. Read exactly `remainingLength` payload bytes.
      * 4. Return the reassembled packet as a single [ByteArray].
+     *
+     * @throws MqttException.ProtocolError if the stream is not MQTT.
      */
     override suspend fun receive(): ByteArray {
         val channel = readChannel ?: error("Not connected")
 
         // Step 1: Fixed header byte (§2.1.1)
         val firstByte = channel.readByte()
+        requireFixedHeader(firstByte)
 
         // Step 2: Variable Byte Integer remaining length (§1.5.5)
         val vbiBytes = ByteArray(VBI_MAX_BYTES)
@@ -291,6 +296,37 @@ private const val CLOSE_QUIESCE_TIMEOUT_MS = 2_000L
 // Variable Byte Integer framing (MQTT 5.0 §1.5.5): at most 4 bytes, bit 7 of each byte is the continuation flag.
 private const val VBI_MAX_BYTES = 4
 private const val VBI_CONTINUATION_BIT = 0x80
+
+// Fixed header (MQTT 5.0 §2.1): packet type in the high 4 bits, flags in the low 4.
+private const val TYPE_SHIFT = 4
+private const val FLAGS_MASK = 0x0F
+private const val BYTE_MASK = 0xFF
+private const val HEX_RADIX = 16
+private const val RESERVED_TYPE = 0
+private const val PUBLISH_TYPE = 3
+private const val ACK_REQUIRED_FLAGS = 0b0010
+
+// PUBREL, SUBSCRIBE and UNSUBSCRIBE are the types whose reserved flags are 0b0010 rather than 0 (§2.1.3).
+private val ACK_REQUIRED_TYPES = setOf(6, 8, 10)
+
+/** Without a legal fixed header the bytes after it are not a remaining length, so nothing past it can be framed. */
+private fun requireFixedHeader(byte: Byte) {
+    val header = byte.toInt() and BYTE_MASK
+    val flags = header and FLAGS_MASK
+    val legal =
+        when (header shr TYPE_SHIFT) {
+            RESERVED_TYPE -> false
+            PUBLISH_TYPE -> true
+            in ACK_REQUIRED_TYPES -> flags == ACK_REQUIRED_FLAGS
+            else -> flags == 0
+        }
+    if (!legal) {
+        throw MqttException.ProtocolError(
+            ReasonCode.MALFORMED_PACKET,
+            "The server sent something other than MQTT: no packet starts with 0x${header.toString(HEX_RADIX)}",
+        )
+    }
+}
 
 /**
  * Returns the TLS SNI server name to advertise for [host], or `null` for IP literals.

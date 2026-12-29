@@ -31,7 +31,8 @@ import org.meshtastic.mqtt.packet.UINT16_MAX
  * it directly — they pick a transport module and use [MqttClient].
  *
  * The client treats any exception from these members, other than `CancellationException`, as a
- * connection failure.
+ * connection failure. [receive] reports a peer that is not speaking MQTT as
+ * [MqttException.ProtocolError].
  */
 public interface MqttTransport {
     /** Establish a connection to the broker. */
