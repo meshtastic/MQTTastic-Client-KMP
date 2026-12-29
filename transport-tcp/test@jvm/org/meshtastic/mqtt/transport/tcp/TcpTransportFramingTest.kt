@@ -86,6 +86,11 @@ class TcpTransportFramingTest {
         assertRefusedAtOnce(byteArrayOf(0x15, 0x03, 0x03, 0x00, 0x02, 0x02, 0x0A))
 
     @Test
+    fun reservedPublishQosFailsConnectWithoutWaitingForALength() =
+        // §3.3.1.2: both QoS bits set is a malformed packet
+        assertRefusedAtOnce(byteArrayOf(0x36))
+
+    @Test
     fun everyHeaderABrokerMaySendIsFramed() {
         // §2.1.2 and §2.1.3: CONNACK, PUBLISH at its flag extremes, PUBACK, PUBREC, PUBREL, PUBCOMP, SUBACK,
         // UNSUBACK, PINGRESP, DISCONNECT, AUTH

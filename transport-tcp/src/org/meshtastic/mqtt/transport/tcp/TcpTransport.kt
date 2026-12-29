@@ -304,6 +304,9 @@ private const val BYTE_MASK = 0xFF
 private const val HEX_RADIX = 16
 private const val RESERVED_TYPE = 0
 private const val PUBLISH_TYPE = 3
+
+// Both QoS bits set is reserved (§3.3.1.2).
+private const val PUBLISH_QOS_MASK = 0b0110
 private const val ACK_REQUIRED_FLAGS = 0b0010
 
 // PUBREL, SUBSCRIBE and UNSUBSCRIBE are the types whose reserved flags are 0b0010 rather than 0 (§2.1.3).
@@ -316,7 +319,7 @@ private fun requireFixedHeader(byte: Byte) {
     val legal =
         when (header shr TYPE_SHIFT) {
             RESERVED_TYPE -> false
-            PUBLISH_TYPE -> true
+            PUBLISH_TYPE -> flags and PUBLISH_QOS_MASK != PUBLISH_QOS_MASK
             in ACK_REQUIRED_TYPES -> flags == ACK_REQUIRED_FLAGS
             else -> flags == 0
         }
