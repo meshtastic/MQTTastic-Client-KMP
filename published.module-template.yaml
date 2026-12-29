@@ -19,7 +19,7 @@ settings:
     enabled: true
     group: org.meshtastic
     # scripts/set-version.sh writes this, VERSION and bom/pom.xml together.
-    version: 0.10.1
+    version: 0.10.2
     publishSources: true
     signArtifacts: true
     mavenCentral:
