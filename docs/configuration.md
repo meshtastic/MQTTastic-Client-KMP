@@ -616,7 +616,7 @@ Certificate validation uses the platform's default trust store.
 
 ### WebSocket
 
-Used by browser/wasmJs targets:
+Available on every target, and the only transport in a browser (`js` and `wasmJs`):
 
 ```kotlin
 // Secure WebSocket
