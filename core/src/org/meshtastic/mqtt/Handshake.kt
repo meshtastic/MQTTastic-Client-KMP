@@ -190,6 +190,17 @@ internal class Handshake(
                 error
             }
 
+            is MqttException.ProtocolError -> {
+                // The peer answered, so this is not the silent close that calls for an MQTT 3.1.1 attempt.
+                abandon()
+                MqttConnectionException(
+                    error.reasonCode,
+                    error.message ?: "Protocol error during connect",
+                    error,
+                    failure = ConnectFailure.PROTOCOL_VIOLATION,
+                )
+            }
+
             is TimeoutCancellationException -> {
                 // awaitConnAck timed out — map to a meaningful connection error
                 log.error(CONNECTION_LOG_TAG) { "Connection timed out waiting for CONNACK" }
