@@ -112,6 +112,10 @@ val client = MqttClient("my-client") {
 
 > **Browser (js and wasmJs)** can only use `mqtt-client-transport-ws` — raw TCP is unavailable there.
 
+> **Kotlin Toolchain `js` apps** also declare `org.jetbrains.kotlinx:kotlinx-browser:0.5.0` as a direct
+> dependency. Without it `connect` throws `IrLinkageError` on `EventTarget.addEventListener`, as it does
+> with Ktor's Js engine alone on Toolchain 0.15.0. Gradle builds and `wasmJs` apps do not need it.
+
 <details>
 <summary>Groovy DSL</summary>
 

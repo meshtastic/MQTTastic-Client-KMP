@@ -12,6 +12,18 @@ val client = MqttClient("sensor") {
 client.connect(MqttEndpoint.WebSocket("wss://broker.example.com/mqtt"))
 ```
 
+## Kotlin Toolchain `js` apps
+
+Declare `kotlinx-browser` as a direct dependency of a `js/app`:
+
+```yaml
+dependencies:
+  - org.jetbrains.kotlinx:kotlinx-browser:0.5.0
+```
+
+Without it `connect` throws `IrLinkageError` on `EventTarget.addEventListener`. Ktor's Js engine
+alone fails the same way on Toolchain 0.15.0. Gradle builds and `wasmJs` apps do not need it.
+
 ## Trusting a private CA
 
 If the broker's certificate is issued by a private or self-signed CA that is not in the platform
