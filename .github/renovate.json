@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Org-wide policy for published KMP libraries — automerge baseline, 3-day soak, kotlin-toolchain and first-party holds. See meshtastic/.github:kmp-library.json for the rules and their rationale. The org.meshtastic:protobufs dependency is a Maven artifact here, so the preset's first-party hold governs it. Renovate's gradle manager reads gradle/libs.versions.toml without a build file; the kotlin wrapper moves through toolchain-update.yml, never Renovate.",
-  "extends": ["local>meshtastic/.github:kmp-library"],
+  "description": "Org-wide policy for published KMP libraries — automerge baseline, 3-day soak, kotlin-toolchain and first-party holds. See meshtastic/kmp-toolchain:kmp-library.json for the rules and their rationale. The org.meshtastic:protobufs dependency is a Maven artifact here, so the preset's first-party hold governs it. Renovate's gradle manager reads gradle/libs.versions.toml without a build file; the kotlin wrapper moves through toolchain-update.yml, never Renovate.",
+  "extends": ["local>meshtastic/kmp-toolchain:kmp-library"],
   "packageRules": [
     {
       "description": "konsist 0.18 ships JVM 17+ variants only, and the JVM tests compile at the library's jvm.release, 11.",
