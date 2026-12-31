@@ -3,7 +3,7 @@
 # so the emitted klib ABI stays readable downstream. settings.kotlin.version in
 # common.module-template.yaml must equal this: the Toolchain reads no catalog reference there.
 kotlin = "2.5.0"
-ktor = "3.6.2"
+ktor = "3.6.3"
 coroutines = "1.11.0"
 kotlinx-io = "0.9.3"
 compose-multiplatform = "1.13.0"
