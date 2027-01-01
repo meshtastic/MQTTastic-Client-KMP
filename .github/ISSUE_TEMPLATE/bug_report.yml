@@ -39,6 +39,7 @@ body:
         - Linux (linuxX64)
         - Linux (linuxArm64)
         - Windows (mingwX64)
+        - Browser (js)
         - Browser (wasmJs)
     validations:
       required: true

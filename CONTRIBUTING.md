@@ -7,6 +7,7 @@ Thank you for your interest in contributing! This guide will help you get starte
 - **JDK 21** — required to build all targets
 - **Xcode** (macOS only) — required for iOS/macOS targets
 - **Chrome** — required for wasmJs browser tests
+- **Node 20.6+** — required for the js tests (`scripts/js-test.sh`)
 
 ## Building
 

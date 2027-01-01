@@ -1,7 +1,7 @@
 # Module mqtt-client
 
 A fully-featured MQTT 5.0 client for Kotlin Multiplatform. One API across JVM,
-Android, iOS, macOS, Linux, Windows, and `wasmJs`. Protocol logic lives in
+Android, iOS, macOS, Linux, Windows, `js`, and `wasmJs`. Protocol logic lives in
 common `src/`; only transport primitives are platform-specific.
 
 Start with [MqttClient][org.meshtastic.mqtt.MqttClient] and the

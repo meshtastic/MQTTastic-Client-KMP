@@ -22,7 +22,7 @@ import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.network.tls.TLSConfigBuilder
 
 /**
- * Js engine — browser (wasmJs).
+ * Js engine — the browser and Node, shared by js and wasmJs.
  *
  * [configureTls] is ignored: a browser page cannot influence TLS trust in any way. Documented
  * in `Module.md`.
@@ -34,7 +34,7 @@ internal actual fun buildWsHttpClient(
     configureTls: (TLSConfigBuilder.() -> Unit)?,
 ): HttpClient =
     HttpClient(Js) {
-        install(WebSockets) {
-            this.maxFrameSize = maxFrameSize
-        }
+        // No maxFrameSize: the Js session throws from its setter, which fails every connection.
+        // WebSocketTransport.receive() enforces the cap.
+        install(WebSockets)
     }

@@ -56,6 +56,9 @@ settings@linuxArm64:
 settings@mingwX64:
   kotlin:
     allWarningsAsErrors: true
+settings@js:
+  kotlin:
+    allWarningsAsErrors: true
 settings@wasmJs:
   kotlin:
     allWarningsAsErrors: true

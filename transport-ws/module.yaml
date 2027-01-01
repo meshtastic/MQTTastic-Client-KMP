@@ -1,6 +1,6 @@
 product:
   type: kmp/lib
-  platforms: [jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64, wasmJs]
+  platforms: [jvm, android, iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64, mingwX64, js, wasmJs]
 
 apply:
   - //library.module-template.yaml
@@ -23,7 +23,7 @@ dependencies@cio:
 dependencies@mingw:
   - $libs.ktor.client.winhttp
 
-dependencies@wasmJs:
+dependencies@web:
   - $libs.ktor.client.js
 
 # A local wss:// server with a generated self-signed certificate, so the private-CA path is proven rather than
@@ -32,6 +32,11 @@ test-dependencies@jvm:
   - $libs.ktor.server.netty
   - $libs.ktor.server.websockets
   - $libs.ktor.network.tls.certificates
+
+# Toolchain 0.15.0 links the Ktor Js engine on js only with kotlinx-browser declared directly; without it connect
+# throws IrLinkageError.
+test-dependencies@js:
+  - $libs.kotlinx.browser
 
 settings:
   android:
@@ -42,6 +47,9 @@ settings:
       name: MQTTastic Client (transport-ws)
       description: "A fully-featured MQTT 5.0 and 3.1.1 client library for Kotlin Multiplatform — module: transport-ws."
 
+settings@js:
+  kotlin:
+    freeCompilerArgs: [-Xir-per-module-output-name=MQTTastic-Client-KMP-transport-ws]
 settings@wasmJs:
   kotlin:
     freeCompilerArgs: [-Xir-per-module-output-name=MQTTastic-Client-KMP-transport-ws]

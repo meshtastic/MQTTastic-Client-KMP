@@ -12,6 +12,18 @@ val client = MqttClient("sensor") {
 client.connect(MqttEndpoint.WebSocket("wss://broker.example.com/mqtt"))
 ```
 
+## Kotlin Toolchain `js` apps
+
+Declare `kotlinx-browser` as a direct dependency of a `js/app`:
+
+```yaml
+dependencies:
+  - org.jetbrains.kotlinx:kotlinx-browser:0.5.0
+```
+
+Without it `connect` throws `IrLinkageError` on `EventTarget.addEventListener`. Ktor's Js engine
+alone fails the same way on Toolchain 0.15.0. Gradle builds and `wasmJs` apps do not need it.
+
 ## Trusting a private CA
 
 If the broker's certificate is issued by a private or self-signed CA that is not in the platform
@@ -55,7 +67,7 @@ Where the hook takes effect depends on the platform's ktor engine:
 | JVM, Android | CIO | Honoured; `trustManager` available |
 | iOS, macOS, Linux | CIO | Invoked, but `TLSConfigBuilder` has no `trustManager` there |
 | Windows | WinHttp | **Ignored** — the engine exposes no TLS-configuration surface |
-| Browser (wasmJs) | Js | **Ignored** — a page cannot influence TLS trust |
+| Browser (js, wasmJs) | Js | **Ignored** — a page cannot influence TLS trust |
 
 The two ignored cases are deliberately silent so that shared common code can pass the hook
 unconditionally. On Windows in particular, a private CA must be installed in the system
@@ -75,5 +87,5 @@ identical SNI/name-verification behaviour — the TCP transport omits SNI for th
 WebSocket transport sends it. IP-only private brokers are a common target for this feature, so this
 is worth knowing before you rely on parity between the two.
 
-Available on every target, including the browser (wasmJs) — where it is the only supported
+Available on every target, including the browser (js and wasmJs) — where it is the only supported
 transport.

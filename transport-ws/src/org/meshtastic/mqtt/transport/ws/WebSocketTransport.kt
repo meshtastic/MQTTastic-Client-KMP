@@ -19,6 +19,7 @@ package org.meshtastic.mqtt.transport.ws
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.webSocketSession
+import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 import io.ktor.network.tls.TLSConfigBuilder
 import io.ktor.websocket.Frame
@@ -33,10 +34,10 @@ import org.meshtastic.mqtt.MqttTransport
 import org.meshtastic.mqtt.MqttTransportFactory
 
 /**
- * WebSocket-based [MqttTransport] for all platforms, including the browser (wasmJs).
+ * WebSocket-based [MqttTransport] for all platforms, including the browser (js and wasmJs).
  *
  * Uses Ktor's multiplatform HttpClient with a per-platform engine (CIO on JVM/Android/Apple/Linux,
- * WinHttp on Windows, Js on wasmJs/browser). One binary WebSocket frame = one complete MQTT packet,
+ * WinHttp on Windows, Js on js and wasmJs). One binary WebSocket frame = one complete MQTT packet,
  * so no stream parsing is needed — the WebSocket layer handles framing.
  *
  * @param configureTls optional hook applied to the engine's TLS configuration before platform
@@ -66,12 +67,25 @@ public class WebSocketTransport(
         val httpClient = buildWsHttpClient(Url(endpoint.url).host, MAX_FRAME_SIZE, configureTls)
         client = httpClient
 
-        val wsSession =
-            httpClient.webSocketSession(endpoint.url) {
-                headers.append("Sec-WebSocket-Protocol", endpoint.protocols.joinToString(", "))
-            }
-        session = wsSession
+        session = openSession(httpClient, endpoint)
     }
+
+    private suspend fun openSession(
+        httpClient: HttpClient,
+        endpoint: MqttEndpoint.WebSocket,
+    ): DefaultClientWebSocketSession =
+        try {
+            httpClient.webSocketSession(endpoint.url) {
+                // One value per protocol: the Js engine hands each value to the socket as one sub-protocol.
+                endpoint.protocols.forEach { headers.append(HttpHeaders.SecWebSocketProtocol, it) }
+            }
+        } catch (
+            // A JavaScript error on js or wasmJs is neither Exception nor Error, and callers only catch Exception.
+            @Suppress("TooGenericExceptionCaught") e: Throwable,
+        ) {
+            if (e is Exception || e is Error) throw e
+            throw IllegalStateException("WebSocket connect failed: ${e.message}", e)
+        }
 
     override suspend fun send(bytes: ByteArray) {
         sendMutex.withLock {
@@ -157,7 +171,7 @@ private const val CLOSE_QUIESCE_TIMEOUT_MS = 2_000L
  *
  * Add `org.meshtastic:mqtt-client-transport-ws` and pass an instance to
  * [org.meshtastic.mqtt.MqttConfig.Builder.transportFactory]. This is the only transport available
- * on the browser (wasmJs) target.
+ * on the browser (js and wasmJs) targets.
  *
  * To trust a broker whose certificate chain is not in the platform CA store — a private or
  * self-signed CA — supply [configureTls]. The scope is this MQTT connection only, unlike Android's

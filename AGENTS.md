@@ -5,7 +5,7 @@ You are an expert Kotlin Multiplatform engineer working on MQTTastic-Client-KMP,
 </role>
 
 <context_and_memory>
-- **Project:** `org.meshtastic:mqtt-client-core` plus per-transport modules (`-transport-tcp`, `-transport-ws`) and a `-bom` — production-grade MQTT 5.0 and 3.1.1 client for Kotlin Multiplatform (JVM, Android, iOS, macOS, Linux, Windows, wasmJs).
+- **Project:** `org.meshtastic:mqtt-client-core` plus per-transport modules (`-transport-tcp`, `-transport-ws`) and a `-bom` — production-grade MQTT 5.0 and 3.1.1 client for Kotlin Multiplatform (JVM, Android, iOS, macOS, Linux, Windows, js, wasmJs).
 - **Stack:** Kotlin, the JetBrains Kotlin Toolchain (`./kotlin`, `project.yaml`, `module.yaml`), Ktor, kotlinx-coroutines and kotlinx-io-bytestring; dependency versions live in `gradle/libs.versions.toml` (read as `$libs.*`), the Kotlin version in `common.module-template.yaml`. Zero external deps beyond these.
 - **Reference Spec:** [OASIS MQTT 5.0](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) and [OASIS MQTT 3.1.1](http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html) — consult for byte-level packet layouts, property definitions, and reason codes.
 </context_and_memory>
@@ -17,13 +17,13 @@ You are an expert Kotlin Multiplatform engineer working on MQTTastic-Client-KMP,
 The library is split into a transport-free `:core` plus per-transport modules (ADR-0006):
 
 ```
-:core (mqtt-client-core) — common src/, all 9 targets
+:core (mqtt-client-core) — common src/, all 10 targets
   MqttClient — public API surface
     └─ MqttConnection — lifecycle, keepalive, read loop, QoS state machines
          └─ MqttTransport / MqttTransportFactory — PUBLIC SPI interface
 
 implemented by separately-published modules that each list `//core: exported` in their dependencies:
-  :transport-tcp (mqtt-client-transport-tcp) — TcpTransport, ktor-network + TLS (all targets EXCEPT wasmJs)
+  :transport-tcp (mqtt-client-transport-tcp) — TcpTransport, ktor-network + TLS (all targets EXCEPT js and wasmJs)
   :transport-ws  (mqtt-client-transport-ws)  — WebSocketTransport, ktor-client-websockets (all targets incl. browser)
 ```
 
@@ -44,9 +44,10 @@ core (mqtt-client-core)    src/            ALL protocol logic: packets, encoder,
                                            + env-gated real-broker integration tests (test-dependency
                                            on transport-tcp)
 transport-tcp              src/ (TcpTransport) + src@jvm, src@android, src@native PlatformTls.
-                           Platforms: jvm, android, apple, linux, mingw - NO wasmJs.
+                           Platforms: jvm, android, apple, linux, mingw - NO js or wasmJs.
 transport-ws               src/ (WebSocketTransport) + src@cio (CIO engine + TLS trust hook)
-                           + per-platform Ktor engine deps. Platforms: all, incl. wasmJs.
+                           + per-platform Ktor engine deps. Platforms: all, incl. js and wasmJs.
+                           src@web holds the Js engine client for js and wasmJs.
 sample/shared              Compose UI + view model (jvm, android, iosArm64, iosSimulatorArm64, wasmJs)
 sample/android-app         android/app          sample/desktop-app   jvm/app (mainClass MainKt)
 sample/web-app             wasm-js/app
@@ -63,12 +64,12 @@ progressive mode, detekt, lint), `library.module-template.yaml` (explicit API st
 every leaf platform) and `published.module-template.yaml` (Maven Central publishing, group, version).
 
 Source directories follow the Toolchain layout: `src/` is common, and `src@jvm`, `src@android`,
-`src@native`, `src@apple`, `src@linux`, `src@mingw`, `src@wasmJs` hold platform code; tests are in
+`src@native`, `src@apple`, `src@linux`, `src@mingw`, `src@web` (js and wasmJs) hold platform code; tests are in
 `test/` and `test@jvm/`, resources in `resources@android`. Packages keep their `org/meshtastic/...`
 directories under `src/`. The one custom alias is `transport-ws`'s `cio` (jvm, android,
 iosArm64, iosSimulatorArm64, macosArm64, linuxX64, linuxArm64), which holds the single CIO
 `HttpClient` builder and the TLS trust plumbing (`applyWsTls` and the `configurePlatformTrust`
-expect/actuals). `transport-tcp` omits wasmJs, so its `src/` is non-web code. macOS is macosArm64
+expect/actuals). `transport-tcp` omits js and wasmJs, so its `src/` is non-web code. macOS is macosArm64
 only. `scripts/check-architecture.sh` refuses Gradle-layout source directories.
 
 ### Packet codec pipeline
@@ -90,6 +91,7 @@ All protocol features are fully implemented: 15 MQTT 5.0 packet types, QoS 0/1/2
 ./kotlin test -p jvm               # JVM tests
 ./kotlin test -p jvm -m core       # one module
 ./kotlin test -p android -p wasmJs -p linuxX64
+scripts/js-test.sh                 # js tests under Node; `./kotlin test` has no js task
 ./kotlin test -p macosArm64 -p iosSimulatorArm64   # macOS
 ./kotlin test -p mingwX64          # Windows
 
@@ -124,7 +126,7 @@ scripts/check-architecture.sh
 KOTLIN_CLI_JAVA_OPTIONS=-Dmaven.repo.local=<dir> ./kotlin publish mavenLocal
 ```
 
-`./kotlin check` with no names also runs all tests. There is no js target. Samples:
+`./kotlin check` with no names also runs all tests it has tasks for, which leaves out js. Samples:
 `./kotlin run -m desktop-app`, `./kotlin run -m android-app` (device or emulator),
 `./kotlin run -m web-app` (browser).
 
@@ -226,7 +228,7 @@ Honor the server's Receive Maximum property — do not exceed the allowed number
     has no BOM product, so `scripts/bom-bundle.sh` signs it into a Central bundle in the release
     job, and the shared publish action uploads it with the modules)
 - `scripts/set-version.sh <version>` sets `VERSION`, `published.module-template.yaml` and `bom/pom.xml` together.
-- Supported project targets: JVM, Android, iOS (iosArm64, iosSimulatorArm64), macOS (macosArm64), Linux (linuxX64, linuxArm64), Windows (mingwX64), wasmJs (`transport-tcp` omits wasmJs).
+- Supported project targets: JVM, Android, iOS (iosArm64, iosSimulatorArm64), macOS (macosArm64), Linux (linuxX64, linuxArm64), Windows (mingwX64), js, wasmJs (`transport-tcp` omits js and wasmJs).
 - Each module publishes per-platform artifacts (e.g., `mqtt-client-core-jvm`, `mqtt-client-core-iosarm64`) plus a root artifact with `pom` packaging, and an AAR for Android.
 - For Apple platforms, Maven publishes `.klib` artifacts. The klib `unique_name` is `org.meshtastic:mqtt-client-<module>`. XCFramework distribution, if needed, is a separate build step.
 - A release is a merged `chore(release): X.Y.Z` PR opened by `prepare-release.yml`; merging it runs `release.yml`, which creates the `vX.Y.Z` tag; see `RELEASING.md`. Record a changelog entry as a `changelog.d/<name>.<section>.md` fragment (format in `changelog.d/README.md`); never edit `CHANGELOG.md` in a PR. Sections are cut with `scripts/changelog.sh`, never by re-rendering the file.

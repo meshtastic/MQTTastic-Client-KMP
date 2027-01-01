@@ -184,7 +184,7 @@ private suspend fun runProbeAttempt(
             throw e
         } catch (
             // probe reports every failure as a ProbeResult, including the user's transport factory throwing; a JS
-            // error on wasmJs arrives only as a Throwable.
+            // error on js or wasmJs can arrive only as a Throwable.
             @Suppress("TooGenericExceptionCaught") e: Throwable,
         ) {
             return ProbeAttempt(
@@ -216,7 +216,7 @@ private suspend fun runProbeAttempt(
             closedBeforeConnAck = e.closedBeforeConnAck,
         )
     } catch (
-        // probe reports every failure as a ProbeResult, never a throw; a JS error on wasmJs arrives only as a
+        // probe reports every failure as a ProbeResult, never a throw; a JS error on js or wasmJs can arrive only as a
         // Throwable.
         @Suppress("TooGenericExceptionCaught") e: Throwable,
     ) {
